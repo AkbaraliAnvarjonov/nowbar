@@ -191,6 +191,7 @@ enum AppWindow {
         window.titleVisibility = .hidden
         window.isMovableByWindowBackground = true
         window.isReleasedWhenClosed = false
+        window.acceptsMouseMovedEvents = true // island hover'i o'z oynalarimiz ustida ham ishlasin
         window.appearance = NSAppearance(named: .darkAqua)
         window.backgroundColor = NSColor(white: 0.08, alpha: 1)
         window.contentView = NSHostingView(rootView: content(onClose))

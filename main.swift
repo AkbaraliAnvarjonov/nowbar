@@ -803,7 +803,25 @@ struct IslandView: View {
 }
 
 final class HostingView<Content: View>: NSHostingView<Content> {
+    /// Sichqoncha shu view ustida siljiganda yoki undan chiqqanda chaqiriladi.
+    var onMouseMove: () -> Void = {}
+    private var moveArea: NSTrackingArea?
+
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+    // .activeAlways: NowBar hech qachon faol ilova bo'lmaydi, hodisalar baribir kelishi kerak.
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        if let moveArea { removeTrackingArea(moveArea) }
+        let area = NSTrackingArea(rect: .zero, options: [.mouseMoved, .mouseEnteredAndExited, .activeAlways, .inVisibleRect],
+                                  owner: self)
+        addTrackingArea(area)
+        moveArea = area
+    }
+
+    override func mouseMoved(with event: NSEvent) { super.mouseMoved(with: event); onMouseMove() }
+    override func mouseEntered(with event: NSEvent) { super.mouseEntered(with: event); onMouseMove() }
+    override func mouseExited(with event: NSEvent) { super.mouseExited(with: event); onMouseMove() }
 }
 
 // MARK: - Updates
@@ -844,6 +862,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private static let emptyGrace: TimeInterval = 1.5
     /// Ilova qayta ochilganda (Finder, Spotlight) sozlamalar shuncha vaqt ko'rinib turadi.
     private static let settingsPeekDuration: TimeInterval = 8
+    private static let mouseEvents: NSEvent.EventTypeMask = [.mouseMoved, .leftMouseDragged, .rightMouseDragged]
+    /// Kursor shuncha vaqt qimirlamasa kuzatuv taymeri o'chadi.
+    private static let mouseIdleDelay: TimeInterval = 0.5
 
     private let player = Player()
     private let island = Island()
@@ -863,6 +884,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private lazy var feedback = FeedbackController(player: player)
     private var lastTitle = ""
     private var mouseTimer: Timer?
+    private var globalMouseMonitor: Any?
+    private var localMouseMonitor: Any?
+    private var lastMouse = NSPoint.zero
+    private var lastMouseMove = Date.distantPast
     private var subscriptions = Set<AnyCancellable>()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -908,7 +933,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         ) { [weak self] _ in self?.layoutPanel() }
 
         player.start()
-        mouseTimer = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { [weak self] _ in self?.trackMouse() }
+        startMouseTracking()
 
         if !WelcomeController.wasShown { welcome.show() }
     }
@@ -955,6 +980,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         let host = HostingView(rootView: IslandView(player: player, island: island))
         host.sizingOptions = []
+        host.onMouseMove = { [weak self] in self?.wakeMouseTracking() }
         panel.contentView = host
         panel.orderFrontRegardless()
     }
@@ -1034,6 +1060,52 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if !value, island.page != .player { island.page = .player }
         panel.ignoresMouseEvents = !value
         syncVisible()
+    }
+
+    /// Kursor tinch turganda hech narsa ishlamaydi: birinchi harakat hodisasi 20 Hz taymerni uyg'otadi,
+    /// kursor to'xtagach taymer o'chadi. Har bir hodisani alohida hisoblash qimmat (sekundiga 100+ marta keladi),
+    /// shuning uchun taymer ishlayotganda global monitor olib turiladi.
+    /// Sichqoncha hodisalari uchun macOS'dan ruxsat so'ralmaydi (klaviaturadan farqli).
+    private func startMouseTracking() {
+        // Global monitor o'z oynalarimiz ustidagi hodisani bermaydi: ular uchun lokal monitor va HostingView.
+        localMouseMonitor = NSEvent.addLocalMonitorForEvents(matching: Self.mouseEvents) { [weak self] event in
+            self?.wakeMouseTracking()
+            return event
+        }
+        // Island o'lchami o'zgarsa kursor qimirlamasa ham uning ichida yoki tashqarisida qolishi mumkin.
+        island.objectWillChange
+            .receive(on: RunLoop.main)
+            .sink { [weak self] in self?.trackMouse() }
+            .store(in: &subscriptions)
+        waitForMouse()
+    }
+
+    private func waitForMouse() {
+        mouseTimer?.invalidate()
+        mouseTimer = nil
+        globalMouseMonitor = NSEvent.addGlobalMonitorForEvents(matching: Self.mouseEvents) { [weak self] _ in
+            self?.wakeMouseTracking()
+        }
+    }
+
+    private func wakeMouseTracking() {
+        guard mouseTimer == nil else { return }
+        if let globalMouseMonitor { NSEvent.removeMonitor(globalMouseMonitor) }
+        globalMouseMonitor = nil
+        lastMouse = NSEvent.mouseLocation
+        lastMouseMove = Date()
+        trackMouse()
+        mouseTimer = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { [weak self] _ in
+            guard let self else { return }
+            let mouse = NSEvent.mouseLocation
+            if mouse != self.lastMouse {
+                self.lastMouse = mouse
+                self.lastMouseMove = Date()
+                self.trackMouse()
+            } else if Date().timeIntervalSince(self.lastMouseMove) > Self.mouseIdleDelay {
+                self.waitForMouse()
+            }
+        }
     }
 
     private func trackMouse() {

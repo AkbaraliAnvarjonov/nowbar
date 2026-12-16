@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Lower battery use: the cursor is only checked while it moves, so NowBar no longer wakes the CPU when the mouse is still.
+
 ## 1.6.0
 
 - New color mode "Ilova rangi": the island takes the player's own color - Spotify green, Apple Music red, YouTube in a browser red, other apps the color of their icon.
