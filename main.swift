@@ -25,6 +25,8 @@ final class Player: ObservableObject {
     private static let framework = (Bundle.main.privateFrameworksPath ?? "") + "/MediaRemoteAdapter.framework"
 
     @Published private(set) var track = Track()
+    /// Ekranda ko'rsatiladigan qo'shiq: qo'shiq almashganda keladigan bir lahzalik "bo'sh" holatni o'tkazib yuboradi.
+    @Published private(set) var display = Track()
     @Published private(set) var artwork: NSImage?
     @Published private(set) var accent = Color.white
 
@@ -33,6 +35,9 @@ final class Player: ObservableObject {
     private var stream: Process?
     private var buffer = Data()
     private var failures = 0
+    private var pendingDisplay: DispatchWorkItem?
+    private var artworkFallback: DispatchWorkItem?
+    private static let switchGrace: TimeInterval = 1.5
     private var elapsed = 0.0
     private var elapsedAt = Date()
     private let isoFormatter = ISO8601DateFormatter()
@@ -50,7 +55,8 @@ final class Player: ObservableObject {
         buffer.removeAll() // oldingi (yiqilgan) jarayondan qolgan chala qator yangisiga aralashmasin
         let process = Process()
         process.executableURL = Self.perl
-        process.arguments = [Self.script, Self.framework, "stream", "--debounce=60"]
+        // debounce: qo'shiq almashganda keladigan mayda yangilanishlar bittaga birlashadi.
+        process.arguments = [Self.script, Self.framework, "stream", "--debounce=350"]
         process.standardError = FileHandle.nullDevice
         let pipe = Pipe()
         process.standardOutput = pipe
@@ -111,27 +117,62 @@ final class Player: ObservableObject {
             bundleID: info["parentApplicationBundleIdentifier"] as? String ?? info["bundleIdentifier"] as? String ?? ""
         )
 
-        if !changed.isDisjoint(with: ["elapsedTime", "timestamp", "playing", "playbackRate"]) {
+        let wasEmpty = track.title.isEmpty
+        if new != track { track = new }
+        guard !new.title.isEmpty else { return }
+
+        pendingDisplay?.cancel()
+        pendingDisplay = nil
+        // Qo'shiq/video almashganda macOS bir lahza boshqa, to'xtab turgan pleyerni (masalan, pauzadagi Spotify)
+        // "hozir qo'yilgan" deb beradi. Ijro etayotgan pleyerdan shunga o'tishni biroz kutamiz:
+        // asl pleyer davom etsa, bu lahza ekranda umuman ko'rinmaydi.
+        if display.isPlaying, !new.isPlaying, new.bundleID != display.bundleID {
+            let work = DispatchWorkItem { [weak self] in self?.commitDisplay(full: true) }
+            pendingDisplay = work
+            DispatchQueue.main.asyncAfter(deadline: .now() + Self.switchGrace, execute: work)
+            return
+        }
+        let timing = !changed.isDisjoint(with: ["elapsedTime", "timestamp", "playing", "playbackRate"])
+        let art = changed.contains("artworkData") || changed.contains("bundleIdentifier")
+        commitDisplay(full: wasEmpty, timing: timing, art: art)
+    }
+
+    /// `info` dagi joriy holatni ekranga chiqaradi. `full` - hammasini qayta o'qish (bo'shliq yoki kechiktirilgan o'tishdan keyin).
+    private func commitDisplay(full: Bool, timing: Bool = false, art: Bool = false) {
+        pendingDisplay = nil
+        if full || timing {
             elapsed = info["elapsedTime"] as? Double ?? 0
             elapsedAt = (info["timestamp"] as? String).flatMap(isoFormatter.date(from:)) ?? Date()
         }
-        if new != track { track = new }
-        if changed.contains("artworkData") || changed.contains("bundleIdentifier") { updateArtwork() }
+        if track != display { display = track }
+        if full || art { updateArtwork() }
     }
 
     /// So'nggi ma'lum pozitsiyadan hozirgi vaqtgacha hisoblaydi, shunda progress silliq yuradi.
     func position(at date: Date) -> Double {
-        let running = track.isPlaying ? date.timeIntervalSince(elapsedAt) : 0
-        return min(max(track.duration, 0), elapsed + max(0, running))
+        let running = display.isPlaying ? date.timeIntervalSince(elapsedAt) : 0
+        return min(max(display.duration, 0), elapsed + max(0, running))
     }
 
     // MARK: Artwork & color
 
     private func updateArtwork() {
-        let image = (info["artworkData"] as? String)
+        artworkFallback?.cancel()
+        artworkFallback = nil
+        let cover = (info["artworkData"] as? String)
             .flatMap { Data(base64Encoded: $0, options: .ignoreUnknownCharacters) }
             .flatMap(NSImage.init(data:))
-            ?? appIcon
+        if let cover { setArtwork(cover); return }
+
+        // Brauzerlar yangi nomni muqovadan oldin yuboradi: muqova kelguncha eskisi turadi,
+        // kelmasa (muqovasiz trek) pleyer ilovasining belgisi qo'yiladi.
+        guard artwork != nil else { setArtwork(appIcon); return }
+        let work = DispatchWorkItem { [weak self] in self?.setArtwork(self?.appIcon) }
+        artworkFallback = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1, execute: work)
+    }
+
+    private func setArtwork(_ image: NSImage?) {
         artwork = image
         albumAccent = image?.accentColor ?? .white
         applyAccent()
@@ -470,7 +511,7 @@ struct IslandView: View {
         let center = big
             ? CGPoint(x: size.width - Island.pad - Island.eqWidth / 2, y: island.rowCenterY)
             : CGPoint(x: island.notchRightX + Island.notchGap + Island.eqWidth * scale / 2, y: island.notch.height / 2)
-        return Equalizer(playing: player.track.isPlaying, color: player.accent, height: 20)
+        return Equalizer(playing: player.display.isPlaying, color: player.accent, height: 20)
             .frame(width: Island.eqWidth, height: 20)
             .scaleEffect(scale)
             .position(center)
@@ -506,7 +547,7 @@ struct IslandView: View {
     }
 
     private var expandedContent: some View {
-        let t = player.track
+        let t = player.display
         return VStack(spacing: 10) {
             Color.clear.frame(height: island.notch.height - 8)
 
@@ -523,8 +564,12 @@ struct IslandView: View {
                 }
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                // Yangi qo'shiq nomi eski ustiga yumshoq almashinadi (island yopilib-ochilmaydi).
+                .id(t.title)
+                .transition(.opacity.combined(with: .offset(y: 4)))
                 Color.clear.frame(width: Island.eqWidth, height: 20)
             }
+            .animation(.easeInOut(duration: 0.3), value: t.title)
 
             TimelineView(.periodic(from: .now, by: 0.25)) { ctx in
                 let pos = player.position(at: ctx.date)
@@ -595,6 +640,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private static let enabledKey = "islandEnabled"
     private static let loginConfiguredKey = "loginItemConfigured"
     private static let peekDuration: TimeInterval = 3
+    /// Shuncha vaqt hech narsa qo'yilmasa island yashirinadi (qo'shiq almashish lahzasi hisobga olinmaydi).
+    private static let emptyGrace: TimeInterval = 1.5
 
     private let player = Player()
     private let island = Island()
@@ -605,6 +652,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var screenFrame = NSRect.zero
     private var hovering = false
     private var peek: DispatchWorkItem?
+    private var hideWork: DispatchWorkItem?
     private var lastTitle = ""
     private var mouseTimer: Timer?
     private var subscriptions = Set<AnyCancellable>()
@@ -636,6 +684,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         player.$track
             .receive(on: RunLoop.main)
             .sink { [weak self] in self?.trackChanged($0) }
+            .store(in: &subscriptions)
+        player.$display
+            .receive(on: RunLoop.main)
+            .sink { [weak self] in self?.displayChanged($0) }
             .store(in: &subscriptions)
 
         NotificationCenter.default.addObserver(
@@ -691,9 +743,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     // MARK: State
 
     private func trackChanged(_ t: Track) {
-        updateVisibility(hasTrack: !t.title.isEmpty)
+        // Qo'shiq almashganda pleyer bir lahza "bo'sh" holat yuboradi. Uni darhol ko'rsatsak island
+        // yopilib-ochilib ketadi, shuning uchun bo'shliq faqat ma'lum vaqt davom etsagina yashiramiz.
+        guard !t.title.isEmpty else {
+            guard hideWork == nil else { return }
+            let work = DispatchWorkItem { [weak self] in
+                self?.hideWork = nil
+                self?.updateVisibility(hasTrack: false)
+            }
+            hideWork = work
+            DispatchQueue.main.asyncAfter(deadline: .now() + Self.emptyGrace, execute: work)
+            return
+        }
+        hideWork?.cancel()
+        hideWork = nil
+        updateVisibility(hasTrack: true)
+    }
+
+    /// Ekrandagi qo'shiq almashganda island 3 soniyaga ochiladi (allaqachon ochiq bo'lsa, ochiq qoladi).
+    private func displayChanged(_ t: Track) {
         defer { lastTitle = t.title }
-        guard !t.title.isEmpty, !lastTitle.isEmpty, t.title != lastTitle, !hovering else { return }
+        guard !lastTitle.isEmpty, t.title != lastTitle, !hovering else { return }
 
         setExpanded(true)
         peek?.cancel()
