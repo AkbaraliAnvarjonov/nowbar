@@ -8,9 +8,9 @@ cd "$(dirname "$0")"
 [ -d vendor/sparkle/Sparkle.framework ] && [ -d vendor/MediaRemoteAdapter.framework ] || ./scripts/setup.sh
 
 VERSION=$(tr -d '[:space:]' < VERSION)
-FEED_URL="https://nowbar-ten.vercel.app/appcast.xml"
+FEED_URL="https://nowbar.renth.uz/appcast.xml"
 # Sparkle EdDSA ochiq kaliti. Maxfiy kalit Keychain'da (generate_keys --account nowbar).
-PUBLIC_ED_KEY="DntvaJllA9663iqrtGWaYs6Lcm61GGI4zBAlfWGi/pw="
+PUBLIC_ED_KEY="DntvaJllA9663iqrtGWaYs6Lcm61GGI4zBAlfWGi/pw=" # gitleaks:allow (ochiq kalit)
 
 APP="build/NowBar.app"
 rm -rf build
@@ -44,6 +44,8 @@ PLIST
 ditto vendor/sparkle/Sparkle.framework "$APP/Contents/Frameworks/Sparkle.framework"
 ditto vendor/MediaRemoteAdapter.framework "$APP/Contents/Frameworks/MediaRemoteAdapter.framework"
 cp vendor/mediaremote-adapter.pl "$APP/Contents/Resources/"
+# Litsenziyalar binar bilan birga tarqatilishi shart (MIT, BSD-3).
+cp LICENSE THIRD_PARTY_NOTICES.md "$APP/Contents/Resources/"
 # Ikonka scripts/render-assets.sh bilan yaratiladi (birinchi marta bo'lmasligi mumkin).
 [ -f assets/AppIcon.icns ] && cp assets/AppIcon.icns "$APP/Contents/Resources/"
 

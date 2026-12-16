@@ -1,39 +1,82 @@
-# NowBar
+<p align="center"><img src="site/img/icon.png" width="96" alt="NowBar icon"></p>
 
-Mac notch'i atrofida hozir qo'yilgan musiqani ko'rsatadigan Dynamic Island.
-Sayt: https://nowbar-ten.vercel.app
+<h1 align="center">NowBar</h1>
 
-## Ishlab chiqish
+<p align="center">A Dynamic Island for your Mac's notch that shows what's playing - Spotify, Apple Music, Yandex Music, YouTube in the browser and more.</p>
+
+<p align="center">
+  <a href="https://nowbar.renth.uz"><b>Download</b></a> ·
+  <a href="https://github.com/khabibkhanov/nowbar/releases">Releases</a> ·
+  <a href="LICENSE">MIT License</a>
+</p>
+
+<p align="center"><img src="site/img/island-expanded.png" width="560" alt="NowBar expanded"></p>
+
+## Features
+
+- Lives around the notch: album art and a live equalizer when collapsed, full controls when you hover.
+- Works with any app that reports "Now Playing" to macOS.
+- Accent color follows the album art, or a fixed green.
+- Starts at login, appears only while something is playing.
+- Updates itself in the background (Sparkle, EdDSA-signed).
+- Sends nothing. The only network traffic is the update check and feedback you choose to send.
+
+Requires macOS 14 or later, Apple Silicon or Intel.
+
+## Build from source
 
 ```sh
-./scripts/setup.sh   # bir marta: mediaremote-adapter va Sparkle
-./build.sh           # yig'adi, ~/Applications ga o'rnatadi, ishga tushiradi
-./scripts/render-assets.sh   # dizayn o'zgarsa: ikonka (assets/) va sayt rasmlari (site/img) qayta chiziladi
+./scripts/setup.sh   # once: fetches mediaremote-adapter and Sparkle into vendor/
+./build.sh           # builds a universal app, installs to ~/Applications and launches it
 ```
 
-Statistika: sayt Vercel Web Analytics bilan cookie'siz hisoblanadi. `/yuklab` sahifasiga kirishlar soni = yuklab olishlar.
-Ilovaning o'zi hech qanday ma'lumot yubormaydi.
+Only the Xcode command line tools are needed (`swiftc`, `lipo`, `codesign`).
 
-## Yangi versiya chiqarish
+| Path | What |
+|---|---|
+| `main.swift` | Player, island window and views, app delegate |
+| `Settings.swift`, `Welcome.swift`, `Feedback.swift` | Settings page, first-run window, feedback form |
+| `Assets.swift`, `scripts/render-assets.sh` | Renders the app icon and website images |
+| `site/` | Website, `appcast.xml` |
+| `worker/` | Cloudflare Worker for `/api/feedback` |
+| `release.sh` | Builds, signs the update, publishes a GitHub Release and the website |
+
+## How it works
+
+macOS 15.4 and later block the private MediaRemote framework for third-party apps.
+NowBar uses [mediaremote-adapter](https://github.com/ungive/mediaremote-adapter), which reads it through `/usr/bin/perl`,
+and streams now-playing changes as JSON.
+
+## Releasing (maintainer)
 
 ```sh
 ./release.sh 1.0.1
 ```
 
-Yig'adi, zip qiladi, `site/appcast.xml` ni imzolaydi va push qiladi. Vercel saytni yangilaydi,
-foydalanuvchilarda Sparkle yangilanishni taklif qiladi.
+Yig'adi, zip va DMG qiladi, `site/appcast.xml` ni imzolaydi, push qiladi, GitHub Release yaratadi va saytni Cloudflare'ga deploy qiladi.
+Foydalanuvchilardagi NowBar yangilanishni fonda o'zi o'rnatadi.
 
 Yangilanishlar Keychain'dagi Sparkle EdDSA kaliti bilan imzolanadi (`nowbar` account).
 Kalitni yo'qotmang: zaxira uchun `vendor/sparkle/bin/generate_keys --account nowbar -x nowbar-private.key`
-va faylni xavfsiz joyda saqlang. Kalitsiz eski foydalanuvchilarga yangilanish yuborib bo'lmaydi.
+va faylni xavfsiz joyda saqlang (repo'ga qo'shmang). Kalitsiz eski foydalanuvchilarga yangilanish yuborib bo'lmaydi.
 
-## Tuzilma
+Statistika: `./scripts/stats.sh` - versiyalar bo'yicha yuklab olishlar (DMG = yangi o'rnatish, zip = yangilanish)
+va [nowbar-feedback](https://github.com/khabibkhanov/nowbar-feedback) dagi ochiq fikrlar. Ilovaning o'zi hech qanday ma'lumot yubormaydi.
 
-- `main.swift` - butun ilova (SwiftUI + AppKit)
-- `site/` - Vercel sayti, `appcast.xml`, yuklab olinadigan zip
-- `vendor/` - `scripts/setup.sh` yaratadi, git'da yo'q
+## Contributing
 
-## Litsenziyalar
+Issues and pull requests are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md).
+Security problems: see [SECURITY.md](SECURITY.md).
 
-- [mediaremote-adapter](https://github.com/ungive/mediaremote-adapter) - BSD-3-Clause
-- [Sparkle](https://sparkle-project.org) - MIT
+## License
+
+NowBar is released under the [MIT License](LICENSE).
+Bundled third-party software and its licenses are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+---
+
+## O'zbekcha
+
+NowBar - Mac notch'i atrofida hozir qo'yilgan musiqani ko'rsatadigan Dynamic Island.
+Yuklab olish va o'rnatish yo'riqnomasi: **https://nowbar.renth.uz**.
+Xato yoki taklif bo'lsa: island → ⚙ → "Fikr bildirish", yoki shu yerda issue oching.

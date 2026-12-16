@@ -4,7 +4,7 @@ import SwiftUI
 /// Island sozlamalaridagi "Fikr bildirish": xabar Vercel'dagi /api/feedback orqali GitHub issue bo'ladi.
 /// GitHub token ilovada yo'q - faqat serverda.
 final class FeedbackController {
-    static let endpoint = URL(string: "https://nowbar-ten.vercel.app/api/feedback")!
+    static let endpoint = URL(string: "https://nowbar.renth.uz/api/feedback")!
     private let player: Player
     private var window: NSWindow?
 
