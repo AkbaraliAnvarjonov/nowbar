@@ -1,0 +1,33 @@
+# Har bir pull request va main'dagi o'zgarishda ilova universal (arm64 + x86_64) qilib yig'iladi va imzo tekshiriladi.
+name: Build
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache vendor
+        uses: actions/cache@v4
+        with:
+          path: vendor
+          key: vendor-${{ hashFiles('scripts/setup.sh') }}
+
+      - name: Dependencies
+        run: ./scripts/setup.sh
+
+      - name: Build
+        run: NO_INSTALL=1 ./build.sh
+
+      - name: Verify
+        run: |
+          codesign --verify --deep --strict build/NowBar.app
+          lipo -archs build/NowBar.app/Contents/MacOS/NowBar

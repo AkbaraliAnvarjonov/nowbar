@@ -1,0 +1,36 @@
+# Changelog
+
+## 1.6.0
+
+- New color mode "Ilova rangi": the island takes the player's own color - Spotify green, Apple Music red, YouTube in a browser red, other apps the color of their icon.
+
+## 1.5.0
+
+- NowBar is open source under the MIT License.
+- New home: https://nowbar.renth.uz. Downloads and updates are served from GitHub Releases.
+- Feedback goes to a private repository.
+- License notices for Sparkle and mediaremote-adapter are included in the app.
+
+## 1.4.0
+
+- Automatic updates: new versions download in the background and install while nothing is playing. Can be turned off in settings.
+
+## 1.3.0
+
+- In-app feedback: report a bug, suggest an idea or send any message from the settings.
+- More compact island: 360pt wide, smaller cover and controls.
+- Unified spacing, corner radii and control sizes.
+
+## 1.2.0
+
+- Settings live inside the island (⚙); the menu bar icon is gone.
+- Download as a DMG.
+
+## 1.1.0
+
+- Welcome window on first launch and a new app icon.
+- Switching tracks no longer closes and reopens the island.
+
+## 1.0.0
+
+- First release: Dynamic Island around the notch for any player, album colors, automatic updates through Sparkle, universal build.

@@ -9,6 +9,7 @@ cd "$(dirname "$0")"
 VERSION="$1"
 [[ "$VERSION" =~ '^[0-9]+\.[0-9]+\.[0-9]+$' ]] || { echo "Foydalanish: ./release.sh 1.2.3"; exit 1; }
 [ -z "$(git status --porcelain)" ] || { echo "Avval o'zgarishlarni commit qiling."; exit 1; }
+grep -qx "## $VERSION" CHANGELOG.md || { echo "Avval CHANGELOG.md ga '## $VERSION' bo'limini yozing."; exit 1; }
 
 REPO="khabibkhanov/nowbar"
 SITE_URL="https://nowbar.renth.uz"
@@ -40,7 +41,10 @@ git tag "v$VERSION"
 git push -q origin main --tags
 
 # Avval fayllar, keyin sayt: appcast yangi zip'ga ishora qilganda zip allaqachon turgan bo'lishi kerak.
-gh release create "v$VERSION" -R "$REPO" --title "NowBar $VERSION" --generate-notes \
+# Reliz izohi CHANGELOG.md dagi "## $VERSION" bo'limidan olinadi.
+NOTES=$(awk -v v="## $VERSION" '$0 == v {f=1; next} /^## / {f=0} f' CHANGELOG.md)
+[ -n "$NOTES" ] || { echo "CHANGELOG.md da '## $VERSION' bo'limi yo'q."; exit 1; }
+gh release create "v$VERSION" -R "$REPO" --title "NowBar $VERSION" --notes "$NOTES" \
     "$DIST/updates/NowBar-$VERSION.zip" "$DIST/NowBar.dmg"
 npx -y wrangler@4 deploy
 

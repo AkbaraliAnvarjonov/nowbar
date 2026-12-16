@@ -72,7 +72,8 @@ va [nowbar-feedback](https://github.com/khabibkhanov/nowbar-feedback) dagi ochiq
 
 ## Contributing
 
-Issues and pull requests are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md).
+Issues and pull requests are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md).
+What changed in each version: [CHANGELOG.md](CHANGELOG.md).
 Security problems: see [SECURITY.md](SECURITY.md).
 
 ## License
