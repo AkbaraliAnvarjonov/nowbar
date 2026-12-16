@@ -75,9 +75,9 @@ kbd { font: 600 13px -apple-system, sans-serif; background: var(--card-2); borde
 .mock.dialog p { color: #a1a1aa; font-size: 12px; margin: 6px 0 14px; }
 .mock .mbtn { display: block; width: 100%; padding: 6px; border-radius: 7px; background: #3a3a40; font-size: 13px; margin-top: 6px; }
 .mock .mbtn.primary { background: #0a84ff; color: #fff; }
-.mock.row { display: flex; align-items: center; gap: 12px; }
-.mock.row .txt { flex: 1; color: #d4d4d8; }
-.mock.row .open { background: #3a3a40; border-radius: 7px; padding: 5px 12px; white-space: nowrap; outline: 2px solid var(--warm-2); outline-offset: 2px; }
+.mock .row { display: flex; align-items: center; gap: 12px; }
+.mock .row .txt { flex: 1; color: #d4d4d8; }
+.mock .row .open { background: #3a3a40; border-radius: 7px; padding: 5px 12px; white-space: nowrap; outline: 2px solid var(--warm-2); outline-offset: 2px; }
 .mock .path { color: #a1a1aa; font-size: 12px; margin-bottom: 10px; }
 .drag { display: flex; align-items: center; justify-content: center; gap: 22px; }
 .drag .app { text-align: center; font-size: 12px; color: #a1a1aa; }
