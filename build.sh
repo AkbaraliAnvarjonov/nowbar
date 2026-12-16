@@ -1,12 +1,22 @@
 #!/bin/zsh
+# NowBar.app ni universal (Apple Silicon + Intel) qilib yig'adi.
+# Odatiy: yig'ib ~/Applications ga o'rnatadi va ishga tushiradi.
+# NO_INSTALL=1 ./build.sh - faqat build/NowBar.app (release.sh shunday chaqiradi).
 set -e
 cd "$(dirname "$0")"
+
+[ -d vendor/sparkle/Sparkle.framework ] && [ -d vendor/MediaRemoteAdapter.framework ] || ./scripts/setup.sh
+
+VERSION=$(tr -d '[:space:]' < VERSION)
+FEED_URL="https://nowbar-ten.vercel.app/appcast.xml"
+# Sparkle EdDSA ochiq kaliti. Maxfiy kalit Keychain'da (generate_keys --account nowbar).
+PUBLIC_ED_KEY="DntvaJllA9663iqrtGWaYs6Lcm61GGI4zBAlfWGi/pw="
 
 APP="build/NowBar.app"
 rm -rf build
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Frameworks" "$APP/Contents/Resources"
 
-cat > "$APP/Contents/Info.plist" <<'PLIST'
+cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -15,25 +25,42 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
     <key>CFBundleName</key><string>NowBar</string>
     <key>CFBundleExecutable</key><string>NowBar</string>
     <key>CFBundlePackageType</key><string>APPL</string>
-    <key>CFBundleShortVersionString</key><string>1.0</string>
-    <key>CFBundleVersion</key><string>1</string>
+    <key>CFBundleShortVersionString</key><string>$VERSION</string>
+    <key>CFBundleVersion</key><string>$VERSION</string>
     <key>LSMinimumSystemVersion</key><string>14.0</string>
     <key>LSUIElement</key><true/>
+    <key>SUFeedURL</key><string>$FEED_URL</string>
+    <key>SUPublicEDKey</key><string>$PUBLIC_ED_KEY</string>
+    <key>SUEnableAutomaticChecks</key><true/>
+    <key>SUScheduledCheckInterval</key><integer>21600</integer>
 </dict>
 </plist>
 PLIST
 
-# mediaremote-adapter (vendor/ ichida yig'ilgan): har qanday pleyerning Now Playing ma'lumoti uchun.
-cp -R vendor/MediaRemoteAdapter.framework "$APP/Contents/Frameworks/"
+# Tashqi bog'liqliklar ilova ichiga (ditto symlink'larni saqlaydi).
+ditto vendor/sparkle/Sparkle.framework "$APP/Contents/Frameworks/Sparkle.framework"
+ditto vendor/MediaRemoteAdapter.framework "$APP/Contents/Frameworks/MediaRemoteAdapter.framework"
 cp vendor/mediaremote-adapter.pl "$APP/Contents/Resources/"
 
-swiftc -O -swift-version 5 -parse-as-library main.swift -o "$APP/Contents/MacOS/NowBar"
-codesign --force --sign - "$APP/Contents/Frameworks/MediaRemoteAdapter.framework/MediaRemoteAdapter"
+for ARCH in arm64 x86_64; do
+    swiftc -O -swift-version 5 -parse-as-library -target "$ARCH-apple-macos14.0" \
+        -F vendor/sparkle -framework Sparkle -Xlinker -rpath -Xlinker @executable_path/../Frameworks \
+        main.swift -o "build/NowBar-$ARCH"
+done
+lipo -create build/NowBar-arm64 build/NowBar-x86_64 -output "$APP/Contents/MacOS/NowBar"
+rm build/NowBar-arm64 build/NowBar-x86_64
+
+# Ad-hoc imzo: ichkaridan tashqariga.
+codesign --force --sign - "$APP/Contents/Frameworks/MediaRemoteAdapter.framework"
+codesign --force --deep --sign - "$APP/Contents/Frameworks/Sparkle.framework"
 codesign --force --sign - "$APP"
+echo "Yig'ildi: $APP ($VERSION)"
+
+[ -n "$NO_INSTALL" ] && exit 0
 
 pkill -x NowBar 2>/dev/null && sleep 1 || true
 pkill -f "NowBar.app/Contents/Resources/mediaremote-adapter.pl" 2>/dev/null || true
 rm -rf "$HOME/Applications/NowBar.app"
-cp -R "$APP" "$HOME/Applications/"
+ditto "$APP" "$HOME/Applications/NowBar.app"
 open "$HOME/Applications/NowBar.app"
 echo "OK: $HOME/Applications/NowBar.app"

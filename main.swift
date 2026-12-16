@@ -1,6 +1,7 @@
 import AppKit
 import Combine
 import ServiceManagement
+import Sparkle
 import SwiftUI
 
 // MARK: - Model
@@ -597,6 +598,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private let player = Player()
     private let island = Island()
+    // Avtoyangilanish: Info.plist'dagi SUFeedURL (appcast.xml) ni fonda tekshiradi.
+    private let updater = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: nil, userDriverDelegate: nil)
     private var statusItem: NSStatusItem!
     private var panel: NSPanel!
     private var screenFrame = NSRect.zero
@@ -757,6 +760,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if !player.track.bundleID.isEmpty {
             menu.addItem(ActionItem("Pleyerni ochish") { [player] in player.openApp() })
         }
+        menu.addItem(.separator())
+        menu.addItem(ActionItem("Yangilanishlarni tekshirish") { [updater] in
+            // Menu bar ilovasi: Sparkle oynasi boshqa oynalar ortida qolmasligi uchun.
+            NSApp.activate(ignoringOtherApps: true)
+            updater.checkForUpdates(nil)
+        })
+        let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
+        let versionItem = NSMenuItem(title: "NowBar \(version)", action: nil, keyEquivalent: "")
+        versionItem.isEnabled = false
+        menu.addItem(versionItem)
         menu.addItem(.separator())
         menu.addItem(ActionItem("Chiqish", key: "q") { NSApp.terminate(nil) })
     }
