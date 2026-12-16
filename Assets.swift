@@ -13,14 +13,23 @@ enum AssetRenderer {
 
         let player = Player()
         player.showDemo()
-        for expanded in [false, true] {
+        // Saytga collapsed va expanded ketadi; settings va idle dizaynni tekshirish uchun.
+        let states: [(name: String, expanded: Bool, hasTrack: Bool, page: Island.Page)] = [
+            ("collapsed", false, true, .player),
+            ("expanded", true, true, .player),
+            ("settings", true, true, .settings),
+            ("idle", true, false, .player),
+        ]
+        for state in states {
             let island = Island()
-            island.hasTrack = true
+            island.hasTrack = state.hasTrack
+            island.page = state.page
             island.visible = true
-            island.expanded = expanded
+            island.expanded = state.expanded
+            let height = state.expanded ? island.expandedSize.height + 70 : 120
             let shot = DemoStage(player: player, island: island, animated: false)
-                .frame(width: 560, height: expanded ? 230 : 120)
-            save(shot, scale: 2, to: dir.appendingPathComponent(expanded ? "island-expanded.png" : "island-collapsed.png"))
+                .frame(width: 560, height: height)
+            save(shot, scale: 2, to: dir.appendingPathComponent("island-\(state.name).png"))
         }
     }
 

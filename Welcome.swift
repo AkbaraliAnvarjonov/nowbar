@@ -40,7 +40,7 @@ struct WelcomeView: View {
     var body: some View {
         VStack(spacing: 0) {
             DemoStage(player: player, island: island)
-                .frame(height: 200)
+                .frame(height: 220) // ochiq island (32 + 146) va soyasi sig'adi
 
             VStack(alignment: .leading, spacing: 20) {
                 VStack(alignment: .leading, spacing: 6) {

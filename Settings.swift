@@ -3,6 +3,7 @@ import ServiceManagement
 import SwiftUI
 
 /// Island ichidagi sozlamalar sahifasi (⚙ tugmasi). Menu bar belgisi o'rnini bosadi.
+/// Balandliklar Island.settingsBody formulasiga 1:1 mos.
 struct IslandSettings: View {
     @ObservedObject var player: Player
     @ObservedObject var island: Island
@@ -13,92 +14,142 @@ struct IslandSettings: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Color.clear.frame(height: island.notch.height - 10)
+        VStack(spacing: 0) {
+            Color.clear.frame(height: island.notch.height + Island.topGap)
 
-            HStack(spacing: 8) {
-                Button { island.page = .player } label: {
-                    Image(systemName: "chevron.left")
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(.white.opacity(0.7))
-                        .frame(width: 24, height: 24)
-                        .background(.white.opacity(0.08), in: Circle())
-                        .contentShape(Circle())
-                }
-                .buttonStyle(PressStyle())
+            HStack(spacing: 10) {
+                IslandIconButton(symbol: "chevron.left", help: "Orqaga") { island.page = .player }
                 Text("Sozlamalar")
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(.white)
                 Spacer()
                 Text("NowBar \(version)")
-                    .font(.system(size: 11))
+                    .font(.system(size: 11, weight: .medium).monospacedDigit())
                     .foregroundStyle(.white.opacity(0.35))
             }
+            .frame(height: Island.control)
+
+            Color.clear.frame(height: 12)
 
             row("Rang") {
-                HStack(spacing: 4) {
-                    choice("Albomga mos", selected: player.useAlbumColor) { player.useAlbumColor = true }
-                    choice("Yashil", selected: !player.useAlbumColor) { player.useAlbumColor = false }
-                }
+                Segmented(options: ["Albomga mos", "Yashil"], selected: player.useAlbumColor ? 0 : 1,
+                          accent: player.accent) { player.useAlbumColor = $0 == 0 }
             }
+
+            Color.clear.frame(height: 8)
 
             row("Kompyuter yonganda ishga tushsin") {
                 Toggle("", isOn: $launchAtLogin)
                     .labelsHidden()
                     .toggleStyle(.switch)
-                    .controlSize(.mini)
+                    .controlSize(.small)
                     .tint(player.accent)
                     .onChange(of: launchAtLogin) { _, on in
                         try? on ? SMAppService.mainApp.register() : SMAppService.mainApp.unregister()
                     }
             }
 
+            Color.clear.frame(height: 12)
+
             HStack(spacing: 8) {
-                action("Yangilanish", "arrow.triangle.2.circlepath") { island.checkForUpdates() }
-                action("Qo'llanma", "questionmark.circle") { island.showGuide() }
+                IslandPill(title: "Yangilanish", symbol: "arrow.triangle.2.circlepath") { island.checkForUpdates() }
+                IslandPill(title: "Qo'llanma", symbol: "questionmark.circle") { island.showGuide() }
                 Spacer()
-                action("Chiqish", "power") { NSApp.terminate(nil) }
+                IslandPill(title: "Chiqish", symbol: "power") { NSApp.terminate(nil) }
             }
+            .frame(height: Island.control)
+
+            Spacer(minLength: 0)
         }
         .padding(.horizontal, Island.pad)
-        .padding(.bottom, 14)
-        .frame(width: island.expandedSize.width)
+        .frame(width: island.expandedSize.width, height: island.expandedSize.height)
     }
 
     private func row<Content: View>(_ title: String, @ViewBuilder _ content: () -> Content) -> some View {
         HStack {
             Text(title)
-                .font(.system(size: 12.5))
-                .foregroundStyle(.white.opacity(0.8))
+                .font(.system(size: 13))
+                .foregroundStyle(.white.opacity(0.85))
             Spacer()
             content()
         }
-        .frame(height: 24)
+        .frame(height: Island.control)
     }
+}
 
-    private func choice(_ title: String, selected: Bool, _ action: @escaping () -> Void) -> some View {
+// MARK: - Island boshqaruv elementlari (hammasi Island.control = 28pt balandlikda)
+
+/// Dumaloq ikonka tugmasi: ⚙, orqaga.
+struct IslandIconButton: View {
+    let symbol: String
+    let help: String
+    let action: () -> Void
+
+    var body: some View {
         Button(action: action) {
-            Text(title)
-                .font(.system(size: 11.5, weight: selected ? .semibold : .regular))
-                .foregroundStyle(selected ? .black : .white.opacity(0.7))
-                .padding(.horizontal, 10)
-                .frame(height: 22)
-                .background(selected ? AnyShapeStyle(player.accent) : AnyShapeStyle(.white.opacity(0.08)), in: Capsule())
-                .contentShape(Capsule())
+            Image(systemName: symbol)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(.white.opacity(0.7))
+                .frame(width: Island.control, height: Island.control)
+                .background(.white.opacity(0.1), in: Circle())
+                .contentShape(Circle())
+        }
+        .buttonStyle(PressStyle())
+        .help(help)
+    }
+}
+
+/// Matnli amal tugmasi (kapsula).
+struct IslandPill: View {
+    let title: String
+    let symbol: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                Image(systemName: symbol).font(.system(size: 11, weight: .semibold))
+                Text(title).font(.system(size: 12, weight: .medium))
+            }
+            .foregroundStyle(.white.opacity(0.85))
+            .padding(.horizontal, 12)
+            .frame(height: Island.control)
+            .background(.white.opacity(0.1), in: Capsule())
+            .contentShape(Capsule())
         }
         .buttonStyle(PressStyle())
     }
+}
 
-    private func action(_ title: String, _ symbol: String, _ action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Label(title, systemImage: symbol)
-                .font(.system(size: 11.5, weight: .medium))
-                .foregroundStyle(.white.opacity(0.85))
-                .padding(.horizontal, 11)
-                .frame(height: 26)
-                .background(.white.opacity(0.08), in: Capsule())
-                .contentShape(Capsule())
+/// Segmentli tanlov: bitta yo'lak ichida tanlangan bo'lak aksent rangda.
+struct Segmented: View {
+    let options: [String]
+    let selected: Int
+    let accent: Color
+    let onSelect: (Int) -> Void
+    @Namespace private var ns
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(Array(options.enumerated()), id: \.offset) { index, title in
+                Button { onSelect(index) } label: {
+                    Text(title)
+                        .font(.system(size: 12, weight: index == selected ? .semibold : .medium))
+                        .foregroundStyle(index == selected ? .black : .white.opacity(0.7))
+                        .padding(.horizontal, 11)
+                        .frame(height: Island.control - 4)
+                        .background {
+                            if index == selected {
+                                Capsule().fill(accent).matchedGeometryEffect(id: "selection", in: ns)
+                            }
+                        }
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+            }
         }
-        .buttonStyle(PressStyle())
+        .padding(2)
+        .background(.white.opacity(0.1), in: Capsule())
+        .animation(.spring(response: 0.3, dampingFraction: 0.8), value: selected)
     }
 }

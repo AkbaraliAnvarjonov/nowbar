@@ -298,22 +298,35 @@ extension NSImage {
 // MARK: - Island state & layout
 
 final class Island: ObservableObject {
+    // Dizayn o'lchamlari. Hamma holatlar balandligi shulardan hisoblanadi - kontent hech qachon qirqilmaydi.
     static let ear: CGFloat = 6
-    /// Yopiq holatda notch cheti bilan muqova/ekvalayzer orasidagi masofa.
-    static let notchGap: CGFloat = 5
+    /// Yopiq holat: muqova/ekvalayzer yon qism o'rtasida, notch va tashqi chetdan bir xil masofada.
     static let coverSmall: CGFloat = 18
-    /// Yon qism = notch'gacha masofa + muqova + tashqi chet.
-    static let wing: CGFloat = notchGap + coverSmall + 4
+    static let wing: CGFloat = coverSmall + 2 * 5
+    static let collapsedRadius: CGFloat = 12
+
     static let expandedWidth: CGFloat = 400
-    static let expandedBody: CGFloat = 122
-    static let idleBody: CGFloat = 70
-    static let settingsBody: CGFloat = 168
-    static let maxBody = max(expandedBody, settingsBody)
-    /// Kengaygan holatdagi chap/o'ng ichki chekinish.
-    static let pad: CGFloat = ear + 18
+    /// Burchak radiusi = ichki chekinish + muqova radiusi (konsentrik): 32 = 20 + 12.
+    static let expandedRadius: CGFloat = 32
+    static let inset: CGFloat = 20
+    static let pad: CGFloat = ear + inset
+    static let topGap: CGFloat = 10
+    static let bottomGap: CGFloat = 16
+    /// Barcha ikkinchi darajali tugmalar (⚙, orqaga, tanlov, amal) balandligi.
+    static let control: CGFloat = 28
     static let coverBig: CGFloat = 56
+    static let coverRadius: CGFloat = expandedRadius - inset
     static let eqWidth: CGFloat = 19.5
     static let eqSmallScale: CGFloat = 0.8
+
+    // Pleyer: muqova qatori, 14, progress, 10, tugmalar.
+    static let progressHeight: CGFloat = 12
+    static let expandedBody = topGap + coverBig + 14 + progressHeight + 10 + control + bottomGap
+    // Sozlamalar: sarlavha, 12, rang, 8, avto ishga tushish, 12, amallar.
+    static let settingsBody = topGap + control + 12 + control + 8 + control + 12 + control + bottomGap
+    static let idleTile: CGFloat = 36
+    static let idleBody = topGap + idleTile + bottomGap
+    static let maxBody = max(expandedBody, settingsBody)
 
     enum Page { case player, settings }
 
@@ -340,7 +353,7 @@ final class Island: ObservableObject {
     var currentSize: CGSize { expanded ? expandedSize : collapsedSize }
 
     /// Muqova va nom qatorining markazi (kengaygan holat).
-    var rowCenterY: CGFloat { notch.height + 2 + Self.coverBig / 2 }
+    var rowCenterY: CGFloat { notch.height + Self.topGap + Self.coverBig / 2 }
 
     /// Notch (kamera) chetlari island koordinatalarida (yopiq holat).
     var notchLeftX: CGFloat { Self.ear + Self.wing }
@@ -544,7 +557,7 @@ struct IslandView: View {
 
     var body: some View {
         let size = island.currentSize
-        let shape = NotchShape(ear: Island.ear, bottom: island.expanded ? 32 : 12)
+        let shape = NotchShape(ear: Island.ear, bottom: island.expanded ? Island.expandedRadius : Island.collapsedRadius)
 
         ZStack(alignment: .topLeading) {
             shape
@@ -591,8 +604,8 @@ struct IslandView: View {
         let side = big ? Island.coverBig : Island.coverSmall
         let center = big
             ? CGPoint(x: Island.pad + Island.coverBig / 2, y: island.rowCenterY)
-            : CGPoint(x: island.notchLeftX - Island.notchGap - Island.coverSmall / 2, y: island.notch.height / 2)
-        return Cover(image: player.artwork, radius: big ? 12 : 5)
+            : CGPoint(x: Island.ear + Island.wing / 2, y: island.notch.height / 2) // yon qism o'rtasi
+        return Cover(image: player.artwork, radius: big ? Island.coverRadius : 5)
             .frame(width: side, height: side)
             .shadow(color: player.accent.opacity(big ? 0.4 : 0), radius: 10)
             .position(center)
@@ -604,7 +617,7 @@ struct IslandView: View {
         let scale: CGFloat = big ? 1 : Island.eqSmallScale
         let center = big
             ? CGPoint(x: size.width - Island.pad - Island.eqWidth / 2, y: island.rowCenterY)
-            : CGPoint(x: island.notchRightX + Island.notchGap + Island.eqWidth * scale / 2, y: island.notch.height / 2)
+            : CGPoint(x: island.notchRightX + Island.wing / 2, y: island.notch.height / 2) // yon qism o'rtasi
         return Equalizer(playing: player.display.isPlaying, color: player.accent, height: 20)
             .frame(width: Island.eqWidth, height: 20)
             .scaleEffect(scale)
@@ -640,15 +653,16 @@ struct IslandView: View {
         }
     }
 
+    // Balandliklar Island.expandedBody formulasiga 1:1 mos: notch, topGap, muqova qatori, 14, progress, 10, tugmalar, bottomGap.
     private var expandedContent: some View {
         let t = player.display
-        return VStack(spacing: 10) {
-            Color.clear.frame(height: island.notch.height - 8)
+        return VStack(spacing: 0) {
+            Color.clear.frame(height: island.notch.height + Island.topGap)
 
-            HStack(spacing: 12) {
+            HStack(spacing: 14) {
                 // Muqova va ekvalayzer alohida chiziladi, bu yerda faqat joy band qilinadi.
                 Color.clear.frame(width: Island.coverBig, height: Island.coverBig)
-                VStack(alignment: .leading, spacing: 3) {
+                VStack(alignment: .leading, spacing: 2) {
                     Text(t.title)
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(.white)
@@ -663,77 +677,75 @@ struct IslandView: View {
                 .transition(.opacity.combined(with: .offset(y: 4)))
                 Color.clear.frame(width: Island.eqWidth, height: 20)
             }
+            .frame(height: Island.coverBig)
             .animation(.easeInOut(duration: 0.3), value: t.title)
+
+            Color.clear.frame(height: 14)
 
             TimelineView(.periodic(from: .now, by: 0.25)) { ctx in
                 let pos = player.position(at: ctx.date)
                 let dur = max(t.duration, 1)
-                HStack(spacing: 8) {
-                    Text(time(pos))
+                HStack(spacing: 10) {
+                    Text(time(pos)).frame(width: 30, alignment: .leading)
                     ProgressBar(fraction: pos / dur, color: player.accent) { f in player.seek(to: f * dur) }
-                    Text("-" + time(dur - pos))
+                    Text("-" + time(dur - pos)).frame(width: 34, alignment: .trailing)
                 }
                 .font(.system(size: 10, weight: .medium).monospacedDigit())
                 .foregroundStyle(.white.opacity(0.55))
                 // Jonli efirda (radio, YouTube live) davomiylik 0 bo'ladi: progress ma'nosiz, yashiriladi.
                 .opacity(t.duration > 0 ? 1 : 0)
             }
+            .frame(height: Island.progressHeight)
 
-            HStack {
-                settingsButton
-                Spacer()
-                HStack(spacing: 34) {
+            Color.clear.frame(height: 10)
+
+            ZStack {
+                // O'yin tugmalari aniq o'rtada, ⚙ chap chetda (o'ng chet bo'sh - simmetriya).
+                HStack(spacing: 36) {
                     control("backward.fill", 17) { player.previous() }
                     control(t.isPlaying ? "pause.fill" : "play.fill", 24) { player.togglePlay() }
                     control("forward.fill", 17) { player.next() }
                 }
-                Spacer()
-                // Simmetriya uchun: o'yin tugmalari aniq o'rtada qolsin.
-                Color.clear.frame(width: 28, height: 28)
+                HStack {
+                    IslandIconButton(symbol: "gearshape.fill", help: "Sozlamalar") { island.page = .settings }
+                    Spacer()
+                }
             }
+            .frame(height: Island.control)
+
+            Spacer(minLength: 0)
         }
         .padding(.horizontal, Island.pad)
-        .padding(.bottom, 12)
-        .frame(width: island.expandedSize.width)
+        .frame(width: island.expandedSize.width, height: island.expandedSize.height)
     }
 
     /// Hech narsa qo'yilmaganda (faqat hover'da ko'rinadi): ishora va sozlamalarga yo'l.
     private var idleContent: some View {
         VStack(spacing: 0) {
-            Color.clear.frame(height: island.notch.height + 6)
+            Color.clear.frame(height: island.notch.height + Island.topGap)
             HStack(spacing: 12) {
                 Image(systemName: "music.note")
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(.white.opacity(0.7))
-                    .frame(width: 34, height: 34)
-                    .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-                VStack(alignment: .leading, spacing: 1) {
+                    .frame(width: Island.idleTile, height: Island.idleTile)
+                    .background(.white.opacity(0.08),
+                                in: RoundedRectangle(cornerRadius: Island.coverRadius - 2, style: .continuous))
+                VStack(alignment: .leading, spacing: 2) {
                     Text("Hech narsa qo'yilmagan")
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(.white)
                     Text("Istalgan pleyerda musiqa qo'ying")
-                        .font(.system(size: 11))
+                        .font(.system(size: 11.5))
                         .foregroundStyle(.white.opacity(0.5))
                 }
                 Spacer()
-                settingsButton
+                IslandIconButton(symbol: "gearshape.fill", help: "Sozlamalar") { island.page = .settings }
             }
+            .frame(height: Island.idleTile)
+            Spacer(minLength: 0)
         }
         .padding(.horizontal, Island.pad)
-        .frame(width: island.expandedSize.width)
-    }
-
-    private var settingsButton: some View {
-        Button { island.page = .settings } label: {
-            Image(systemName: "gearshape.fill")
-                .font(.system(size: 13))
-                .foregroundStyle(.white.opacity(0.55))
-                .frame(width: 28, height: 28)
-                .background(.white.opacity(0.08), in: Circle())
-                .contentShape(Circle())
-        }
-        .buttonStyle(PressStyle())
-        .help("Sozlamalar")
+        .frame(width: island.expandedSize.width, height: island.expandedSize.height)
     }
 
     private func control(_ symbol: String, _ size: CGFloat, action: @escaping () -> Void) -> some View {
