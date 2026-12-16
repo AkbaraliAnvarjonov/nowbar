@@ -15,6 +15,7 @@ enum AssetRenderer {
         player.showDemo()
         for expanded in [false, true] {
             let island = Island()
+            island.hasTrack = true
             island.visible = true
             island.expanded = expanded
             let shot = DemoStage(player: player, island: island, animated: false)

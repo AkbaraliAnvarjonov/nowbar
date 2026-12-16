@@ -12,7 +12,7 @@
 <header>
   <div class="wrap">
     <a class="brand" href="/"><img src="/img/icon.png" alt="">NowBar</a>
-    <a class="btn small" href="/download/NowBar.zip">Qayta yuklash</a>
+    <a class="btn small" href="/download/NowBar.dmg">Qayta yuklash</a>
   </div>
 </header>
 
@@ -21,7 +21,7 @@
     <img class="icon" src="/img/icon.png" alt="">
     <h1 style="font-size:clamp(34px,5vw,52px)">Rahmat! <span class="accent">NowBar</span> yuklanmoqda</h1>
     <div class="downloading" id="status"><span class="spinner"></span>Yuklab olish boshlanmoqda...</div>
-    <p class="meta" style="margin-top:8px">Boshlanmadimi? <a href="/download/NowBar.zip">Shu yerni bosing</a>.</p>
+    <p class="meta" style="margin-top:8px">Boshlanmadimi? <a href="/download/NowBar.dmg">Shu yerni bosing</a>.</p>
   </div>
 
   <section style="padding-top:64px">
@@ -30,13 +30,13 @@
 
     <div class="steps">
       <div class="step"><div>
-        <h3>Zip'ni oching</h3>
-        <p><b>Downloads</b> papkasidagi <b>NowBar.zip</b>'ni ikki marta bosing (Safari ko'pincha o'zi ochib qo'yadi).</p>
+        <h3>DMG'ni oching</h3>
+        <p><b>Downloads</b> papkasidagi <b>NowBar.dmg</b>'ni ikki marta bosing - kichik oyna ochiladi.</p>
       </div></div>
 
       <div class="step"><div>
-        <h3>Applications'ga o'tkazing</h3>
-        <p><b>NowBar</b>'ni <b>Applications</b> (Программы) papkasiga sudrab tashlang.</p>
+        <h3>Applications'ga sudrang</h3>
+        <p>Oynadagi <b>NowBar</b>'ni yonidagi <b>Applications</b> (Программы) papkasiga sudrab tashlang.</p>
         <div class="mock drag">
           <div class="app"><img src="/img/icon.png" alt="">NowBar</div>
           <div class="arrow">→</div>
@@ -89,8 +89,8 @@
   // Sahifa ochilishi bilan yuklashni boshlaymiz. Bu sahifaga kirishlar soni = yuklab olishlar soni (Vercel Analytics).
   setTimeout(() => {
     const a = document.createElement('a');
-    a.href = '/download/NowBar.zip';
-    a.download = 'NowBar.zip';
+    a.href = '/download/NowBar.dmg';
+    a.download = 'NowBar.dmg';
     document.body.appendChild(a);
     a.click();
     document.getElementById('status').innerHTML = '✓ Yuklab olish boshlandi - Downloads papkasini tekshiring';

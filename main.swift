@@ -264,23 +264,6 @@ extension NSImage {
         return true
     }
 
-    /// Menu bar belgisi: island ichida muqova va ekvalayzer. Template - tizim rangiga moslashadi.
-    static let menuBarIcon: NSImage = {
-        let image = NSImage(size: NSSize(width: 22, height: 14), flipped: false) { _ in
-            NSColor.black.setFill()
-            NSBezierPath(roundedRect: NSRect(x: 0, y: 2, width: 22, height: 10), xRadius: 5, yRadius: 5).fill()
-            NSGraphicsContext.current?.compositingOperation = .clear
-            NSBezierPath(roundedRect: NSRect(x: 3, y: 4.5, width: 5, height: 5), xRadius: 1.5, yRadius: 1.5).fill()
-            for (i, h) in [CGFloat(3), 6, 4].enumerated() {
-                NSBezierPath(roundedRect: NSRect(x: 12.5 + CGFloat(i) * 2.5, y: 7 - h / 2, width: 1.5, height: h),
-                             xRadius: 0.75, yRadius: 0.75).fill()
-            }
-            return true
-        }
-        image.isTemplate = true
-        return image
-    }()
-
     /// Muqovadagi eng jonli rang (to'yinganlik x yorqinlik bo'yicha), qora fonda ko'rinadigan qilib.
     /// Muqova kulrang/oq-qora bo'lsa, oq qaytadi.
     var accentColor: Color? {
@@ -323,22 +306,35 @@ final class Island: ObservableObject {
     static let wing: CGFloat = notchGap + coverSmall + 4
     static let expandedWidth: CGFloat = 400
     static let expandedBody: CGFloat = 122
+    static let idleBody: CGFloat = 70
+    static let settingsBody: CGFloat = 168
+    static let maxBody = max(expandedBody, settingsBody)
     /// Kengaygan holatdagi chap/o'ng ichki chekinish.
     static let pad: CGFloat = ear + 18
     static let coverBig: CGFloat = 56
     static let eqWidth: CGFloat = 19.5
     static let eqSmallScale: CGFloat = 0.8
 
+    enum Page { case player, settings }
+
     @Published var expanded = false
     @Published var visible = false
+    /// Hozir biror narsa qo'yilganmi. Yo'q bo'lsa island faqat hover'da "bo'sh" holatda ochiladi (sozlamalar uchun).
+    @Published var hasTrack = false
+    @Published var page = Page.player
     @Published var notch = CGSize(width: 190, height: 32)
+
+    /// Sozlamalar sahifasidagi amallar (AppDelegate ulaydi).
+    var checkForUpdates: () -> Void = {}
+    var showGuide: () -> Void = {}
 
     var collapsedSize: CGSize {
         CGSize(width: notch.width + 2 * (Self.wing + Self.ear), height: notch.height)
     }
 
     var expandedSize: CGSize {
-        CGSize(width: Self.expandedWidth, height: notch.height + Self.expandedBody)
+        let body = page == .settings ? Self.settingsBody : (hasTrack ? Self.expandedBody : Self.idleBody)
+        return CGSize(width: Self.expandedWidth, height: notch.height + body)
     }
 
     var currentSize: CGSize { expanded ? expandedSize : collapsedSize }
@@ -559,10 +555,21 @@ struct IslandView: View {
 
             ZStack(alignment: .topLeading) {
                 if island.expanded {
-                    expandedContent.transition(Self.contentTransition)
+                    Group {
+                        if island.page == .settings {
+                            IslandSettings(player: player, island: island)
+                        } else if island.hasTrack {
+                            expandedContent
+                        } else {
+                            idleContent
+                        }
+                    }
+                    .transition(Self.contentTransition)
                 }
-                cover(in: size)
-                equalizer(in: size)
+                // Muqova va ekvalayzer faqat pleyer sahifasida, qo'shiq bor paytda.
+                let showArt = island.hasTrack && island.page == .player
+                cover(in: size).opacity(showArt ? 1 : 0)
+                equalizer(in: size).opacity(showArt ? 1 : 0)
             }
             .frame(width: size.width, height: size.height, alignment: .topLeading)
             .clipShape(shape)
@@ -572,6 +579,8 @@ struct IslandView: View {
         .scaleEffect(island.visible ? 1 : 0.6, anchor: .top)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .animation(Self.morph, value: island.expanded)
+        .animation(Self.morph, value: island.page)
+        .animation(Self.morph, value: island.hasTrack)
         .animation(.spring(response: 0.4, dampingFraction: 0.8), value: island.visible)
         .animation(.easeInOut(duration: 0.4), value: player.accent)
     }
@@ -670,15 +679,61 @@ struct IslandView: View {
                 .opacity(t.duration > 0 ? 1 : 0)
             }
 
-            HStack(spacing: 34) {
-                control("backward.fill", 17) { player.previous() }
-                control(t.isPlaying ? "pause.fill" : "play.fill", 24) { player.togglePlay() }
-                control("forward.fill", 17) { player.next() }
+            HStack {
+                settingsButton
+                Spacer()
+                HStack(spacing: 34) {
+                    control("backward.fill", 17) { player.previous() }
+                    control(t.isPlaying ? "pause.fill" : "play.fill", 24) { player.togglePlay() }
+                    control("forward.fill", 17) { player.next() }
+                }
+                Spacer()
+                // Simmetriya uchun: o'yin tugmalari aniq o'rtada qolsin.
+                Color.clear.frame(width: 28, height: 28)
             }
         }
         .padding(.horizontal, Island.pad)
         .padding(.bottom, 12)
         .frame(width: island.expandedSize.width)
+    }
+
+    /// Hech narsa qo'yilmaganda (faqat hover'da ko'rinadi): ishora va sozlamalarga yo'l.
+    private var idleContent: some View {
+        VStack(spacing: 0) {
+            Color.clear.frame(height: island.notch.height + 6)
+            HStack(spacing: 12) {
+                Image(systemName: "music.note")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.7))
+                    .frame(width: 34, height: 34)
+                    .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Hech narsa qo'yilmagan")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(.white)
+                    Text("Istalgan pleyerda musiqa qo'ying")
+                        .font(.system(size: 11))
+                        .foregroundStyle(.white.opacity(0.5))
+                }
+                Spacer()
+                settingsButton
+            }
+        }
+        .padding(.horizontal, Island.pad)
+        .frame(width: island.expandedSize.width)
+    }
+
+    private var settingsButton: some View {
+        Button { island.page = .settings } label: {
+            Image(systemName: "gearshape.fill")
+                .font(.system(size: 13))
+                .foregroundStyle(.white.opacity(0.55))
+                .frame(width: 28, height: 28)
+                .background(.white.opacity(0.08), in: Circle())
+                .contentShape(Circle())
+        }
+        .buttonStyle(PressStyle())
+        .help("Sozlamalar")
     }
 
     private func control(_ symbol: String, _ size: CGFloat, action: @escaping () -> Void) -> some View {
@@ -703,36 +758,40 @@ final class HostingView<Content: View>: NSHostingView<Content> {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }
 
-// MARK: - Menu helper
+// MARK: - Updates
 
-final class ActionItem: NSMenuItem {
-    private let handler: () -> Void
+/// NowBar menu bar ilovasi (Dock'da yo'q): Sparkle yangilanish oynasini fonda ochadi va u boshqa oynalar
+/// ortida qolib ketadi. Shu delegat oynani oldinga chiqaradi.
+final class UpdateDriverDelegate: NSObject, SPUStandardUserDriverDelegate {
+    var supportsGentleScheduledUpdateReminders: Bool { true }
 
-    init(_ title: String, key: String = "", _ handler: @escaping () -> Void) {
-        self.handler = handler
-        super.init(title: title, action: #selector(fire), keyEquivalent: key)
-        target = self
+    func standardUserDriverShouldHandleShowingScheduledUpdate(_ update: SUAppcastItem,
+                                                             andInImmediateFocus immediateFocus: Bool) -> Bool {
+        true
     }
 
-    required init(coder: NSCoder) { fatalError() }
-
-    @objc private func fire() { handler() }
+    func standardUserDriverWillHandleShowingUpdate(_ handleShowingUpdate: Bool, forUpdate update: SUAppcastItem,
+                                                   state: SPUUserUpdateState) {
+        NSApp.activate(ignoringOtherApps: true)
+    }
 }
 
 // MARK: - App
 
-final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
-    private static let enabledKey = "islandEnabled"
+final class AppDelegate: NSObject, NSApplicationDelegate {
     private static let loginConfiguredKey = "loginItemConfigured"
     private static let peekDuration: TimeInterval = 3
     /// Shuncha vaqt hech narsa qo'yilmasa island yashirinadi (qo'shiq almashish lahzasi hisobga olinmaydi).
     private static let emptyGrace: TimeInterval = 1.5
+    /// Ilova qayta ochilganda (Finder, Spotlight) sozlamalar shuncha vaqt ko'rinib turadi.
+    private static let settingsPeekDuration: TimeInterval = 8
 
     private let player = Player()
     private let island = Island()
     // Avtoyangilanish: Info.plist'dagi SUFeedURL (appcast.xml) ni fonda tekshiradi.
-    private let updater = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: nil, userDriverDelegate: nil)
-    private var statusItem: NSStatusItem!
+    private let updateDriverDelegate = UpdateDriverDelegate()
+    private lazy var updater = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: nil,
+                                                            userDriverDelegate: updateDriverDelegate)
     private var panel: NSPanel!
     private var screenFrame = NSRect.zero
     private var hovering = false
@@ -743,27 +802,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var mouseTimer: Timer?
     private var subscriptions = Set<AnyCancellable>()
 
-    private var enabled: Bool {
-        get { UserDefaults.standard.bool(forKey: Self.enabledKey) }
-        set { UserDefaults.standard.set(newValue, forKey: Self.enabledKey); updateVisibility() }
-    }
-
     func applicationDidFinishLaunching(_ notification: Notification) {
-        UserDefaults.standard.register(defaults: [Self.enabledKey: true])
+        _ = updater // Sparkle'ni ishga tushiradi (lazy)
 
         // Birinchi ishga tushishda o'zini login item qilib qo'yadi: built-in kabi doim fonda turadi.
-        // Keyin foydalanuvchi menyudan o'chirsa, qayta yoqmaydi.
+        // Keyin foydalanuvchi sozlamalardan o'chirsa, qayta yoqmaydi.
         if !UserDefaults.standard.bool(forKey: Self.loginConfiguredKey) {
             try? SMAppService.mainApp.register()
             UserDefaults.standard.set(true, forKey: Self.loginConfiguredKey)
         }
 
-        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        statusItem.button?.image = .menuBarIcon
-        statusItem.button?.toolTip = "NowBar"
-        let menu = NSMenu()
-        menu.delegate = self
-        statusItem.menu = menu
+        island.checkForUpdates = { [weak self] in
+            NSApp.activate(ignoringOtherApps: true) // Sparkle oynasi boshqa oynalar ortida qolmasin
+            self?.updater.checkForUpdates(nil)
+        }
+        island.showGuide = { [weak self] in self?.welcome.show() }
 
         buildPanel()
         layoutPanel()
@@ -785,6 +838,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         mouseTimer = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { [weak self] _ in self?.trackMouse() }
 
         if !WelcomeController.wasShown { welcome.show() }
+    }
+
+    /// NowBar ishlab turganda uni qayta ochish (Applications, Spotlight): sozlamalar island'da ochiladi.
+    /// Menu bar belgisi yo'q, shuning uchun bu sozlamalarga ikkinchi yo'l.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        showTemporarily(page: .settings, for: Self.settingsPeekDuration)
+        return false
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -823,8 +883,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             island.notch = CGSize(width: 180, height: NSStatusBar.system.thickness)
         }
 
-        // Panel eng katta holatdan biroz kattaroq: soya kesilmasligi uchun.
-        let size = NSSize(width: island.expandedSize.width + 80, height: island.expandedSize.height + 50)
+        // Panel eng katta holatdan (sozlamalar sahifasi) biroz kattaroq: soya kesilmasligi uchun.
+        let size = NSSize(width: Island.expandedWidth + 80, height: island.notch.height + Island.maxBody + 50)
         panel.setFrame(NSRect(x: screenFrame.midX - size.width / 2, y: screenFrame.maxY - size.height,
                               width: size.width, height: size.height), display: true)
     }
@@ -852,8 +912,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// Ekrandagi qo'shiq almashganda island 3 soniyaga ochiladi (allaqachon ochiq bo'lsa, ochiq qoladi).
     private func displayChanged(_ t: Track) {
         defer { lastTitle = t.title }
-        guard !lastTitle.isEmpty, t.title != lastTitle, !hovering else { return }
+        guard !lastTitle.isEmpty, t.title != lastTitle, !hovering, island.page == .player else { return }
+        showTemporarily(page: .player, for: Self.peekDuration)
+    }
 
+    /// Island'ni ochadi va berilgan vaqtdan keyin yopadi (sichqoncha ustida bo'lmasa).
+    private func showTemporarily(page: Island.Page, for duration: TimeInterval) {
+        island.page = page
         setExpanded(true)
         peek?.cancel()
         let work = DispatchWorkItem { [weak self] in
@@ -861,22 +926,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             self.setExpanded(false)
         }
         peek = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + Self.peekDuration, execute: work)
+        DispatchQueue.main.asyncAfter(deadline: .now() + duration, execute: work)
     }
 
-    private func updateVisibility(hasTrack: Bool? = nil) {
-        let visible = enabled && (hasTrack ?? !player.track.title.isEmpty)
+    private func updateVisibility(hasTrack: Bool) {
+        if island.hasTrack != hasTrack { island.hasTrack = hasTrack }
+        syncVisible()
+    }
+
+    /// Qo'shiq bo'lsa island doim ko'rinadi, bo'lmasa faqat ochiq paytda (hover yoki sozlamalar).
+    private func syncVisible() {
+        let visible = island.hasTrack || island.expanded
         if island.visible != visible { island.visible = visible }
-        if !visible { setExpanded(false) }
     }
 
     private func setExpanded(_ value: Bool) {
         if island.expanded != value { island.expanded = value }
+        if !value, island.page != .player { island.page = .player }
         panel.ignoresMouseEvents = !value
+        syncVisible()
     }
 
     private func trackMouse() {
-        guard island.visible else { hovering = false; return }
         let size = island.currentSize
         var rect = NSRect(x: screenFrame.midX - size.width / 2, y: screenFrame.maxY - size.height,
                           width: size.width, height: size.height + 1)
@@ -887,56 +958,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         hovering = inside
         peek?.cancel()
         setExpanded(inside)
-    }
-
-    // MARK: Menu
-
-    func menuNeedsUpdate(_ menu: NSMenu) {
-        menu.removeAllItems()
-
-        let toggle = ActionItem("Island'ni ko'rsatish") { [weak self] in
-            guard let self else { return }
-            self.enabled.toggle()
-        }
-        toggle.state = enabled ? .on : .off
-        menu.addItem(toggle)
-
-        let colorMenu = NSMenu()
-        let album = ActionItem("Albomga mos") { [player] in player.useAlbumColor = true }
-        album.state = player.useAlbumColor ? .on : .off
-        let green = ActionItem("Yashil") { [player] in player.useAlbumColor = false }
-        green.state = player.useAlbumColor ? .off : .on
-        colorMenu.addItem(album)
-        colorMenu.addItem(green)
-        let colorItem = NSMenuItem(title: "Rang", action: nil, keyEquivalent: "")
-        colorItem.submenu = colorMenu
-        menu.addItem(colorItem)
-
-        let login = ActionItem("Kompyuter yonganda ishga tushsin") { Self.toggleLoginItem() }
-        login.state = SMAppService.mainApp.status == .enabled ? .on : .off
-        menu.addItem(login)
-
-        if !player.track.bundleID.isEmpty {
-            menu.addItem(ActionItem("Pleyerni ochish") { [player] in player.openApp() })
-        }
-        menu.addItem(.separator())
-        menu.addItem(ActionItem("Qo'llanma") { [welcome] in welcome.show() })
-        menu.addItem(ActionItem("Yangilanishlarni tekshirish") { [updater] in
-            // Menu bar ilovasi: Sparkle oynasi boshqa oynalar ortida qolmasligi uchun.
-            NSApp.activate(ignoringOtherApps: true)
-            updater.checkForUpdates(nil)
-        })
-        let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
-        let versionItem = NSMenuItem(title: "NowBar \(version)", action: nil, keyEquivalent: "")
-        versionItem.isEnabled = false
-        menu.addItem(versionItem)
-        menu.addItem(.separator())
-        menu.addItem(ActionItem("Chiqish", key: "q") { NSApp.terminate(nil) })
-    }
-
-    private static func toggleLoginItem() {
-        let service = SMAppService.mainApp
-        try? service.status == .enabled ? service.unregister() : service.register()
     }
 }
 

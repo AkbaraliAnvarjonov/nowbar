@@ -55,8 +55,8 @@ struct WelcomeView: View {
                          "Spotify, Yandex Music, YouTube yoki istalgan pleyerda. Island o'zi paydo bo'ladi.")
                     step("cursorarrow.motionlines", "Notch'ga olib boring",
                          "Sichqonchani kamera tomonga olib borsangiz pleyer ochiladi.")
-                    step("menubar.rectangle", "Sozlamalar menu bar'da",
-                         "Rang, avtomatik ishga tushish va yangilanishlar - yuqoridagi NowBar belgisida.")
+                    step("gearshape", "Sozlamalar island ichida",
+                         "Ochilgan island'dagi ⚙ tugmasi. Musiqa yo'q paytda ham notch'ga olib borsangiz ochiladi.")
                 }
 
                 Divider().opacity(0.5)
@@ -85,6 +85,7 @@ struct WelcomeView: View {
         .ignoresSafeArea() // demo sahna sarlavha ostigacha: oyna tugmalari soxta menu bar ustida turadi
         .onAppear {
             player.showDemo()
+            island.hasTrack = true
             island.visible = true
         }
     }

@@ -23,20 +23,43 @@
 
 <main class="wrap">
   <div class="hero">
-    <img class="icon" src="/img/icon.png" alt="NowBar ikonkasi">
-    <h1>Musiqangiz <span class="accent">notch'da</span>.</h1>
-    <p class="lead">NowBar - Mac uchun Dynamic Island. Hozir nima qo'yilgani doim ko'z oldingizda, boshqaruv esa bir harakatda.</p>
-    <div class="cta">
-      <a class="btn" href="/yuklab">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 5-5m-5 5-5-5M5 21h14"/></svg>
-        Mac uchun yuklab olish
-      </a>
-      <span class="meta">Tekin · Versiya <span id="version">1.1.0</span> · macOS 14+ · Apple Silicon va Intel</span>
+    <div class="screen" aria-label="NowBar ishlayotgan ekran namunasi">
+      <div class="menubar">
+        <div class="l"><b>Finder</b><span>Fayl</span><span>Tahrir</span><span>Ko'rinish</span></div>
+        <div class="r"><span>UZ</span><span id="clock">12:00</span></div>
+      </div>
+      <div class="isl" id="isl">
+        <div class="clip">
+          <div class="glow"></div>
+          <div class="body">
+            <div class="meta" id="meta"><b id="t-title"></b><span id="t-artist"></span></div>
+            <div class="prog"><span id="t-pos">0:00</span><div class="bar"><div id="t-bar"></div></div><span id="t-left">-0:00</span></div>
+            <div class="ctrl">
+              <span class="gear"><svg width="13" height="13" viewBox="0 0 24 24"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3h-4l-.3 2.9a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1c.5.4 1.1.7 1.7 1L11 21h4l.3-2.9c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.5L19.4 13ZM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z"/></svg></span>
+              <div class="mid">
+                <svg width="22" height="16" viewBox="0 0 22 16"><path d="M10 1v14L1 8l9-7Zm11 0v14l-9-7 9-7Z"/></svg>
+                <svg width="18" height="22" viewBox="0 0 18 22"><rect x="1" y="1" width="5.5" height="20" rx="1.5"/><rect x="11.5" y="1" width="5.5" height="20" rx="1.5"/></svg>
+                <svg width="22" height="16" viewBox="0 0 22 16"><path d="M12 1v14l9-7-9-7ZM1 1v14l9-7-9-7Z"/></svg>
+              </div>
+              <span style="width:28px"></span>
+            </div>
+          </div>
+          <div class="cover"></div>
+          <div class="eq"><i></i><i></i><i></i><i></i></div>
+        </div>
+      </div>
     </div>
 
-    <div class="shot-pair">
-      <figure><img src="/img/island-collapsed.png" alt="Yopiq island: muqova va ekvalayzer notch yonida"><figcaption>Doim: muqova va ekvalayzer notch yonida</figcaption></figure>
-      <figure><img src="/img/island-expanded.png" alt="Ochiq island: nom, progress va boshqaruv tugmalari"><figcaption>Sichqonchani olib borsangiz: to'liq pleyer</figcaption></figure>
+    <div class="hero-copy">
+      <h1>Musiqangiz <span class="accent">notch'da</span>.</h1>
+      <p class="lead">NowBar - Mac uchun Dynamic Island. Hozir nima qo'yilgani doim ko'z oldingizda, boshqaruv esa bir harakatda.</p>
+      <div class="cta">
+        <a class="btn" href="/yuklab">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 5-5m-5 5-5-5M5 21h14"/></svg>
+          Mac uchun yuklab olish
+        </a>
+        <span class="meta">Tekin · Versiya <span id="version">1.1.0</span> · macOS 14+ · Apple Silicon va Intel</span>
+      </div>
     </div>
   </div>
 
@@ -83,7 +106,7 @@
     <h2>Bir daqiqada tayyor</h2>
     <p class="sub">NowBar App Store'dan emas, shuning uchun birinchi ochishda macOS bir marta ruxsat so'raydi. Terminal kerak emas.</p>
     <div class="steps">
-      <div class="step"><div><h3>Yuklab oling</h3><p>Zip ochiladi, <b>NowBar</b>'ni <b>Applications</b> papkasiga sudrab o'tkazing.</p></div></div>
+      <div class="step"><div><h3>Yuklab oling</h3><p>DMG'ni oching va <b>NowBar</b>'ni <b>Applications</b> papkasiga sudrab tashlang.</p></div></div>
       <div class="step"><div><h3>Oching va ruxsat bering</h3><p>macOS ogohlantirsa: <b>System Settings → Privacy &amp; Security</b> → pastda <b>Open Anyway</b>.</p></div></div>
       <div class="step"><div><h3>Musiqa qo'ying</h3><p>Island notch atrofida paydo bo'ladi. Sichqonchani olib borsangiz ochiladi.</p></div></div>
     </div>
@@ -114,5 +137,6 @@
     <span>Ichida: <a href="https://github.com/ungive/mediaremote-adapter">mediaremote-adapter</a>, <a href="https://sparkle-project.org">Sparkle</a></span>
   </div>
 </footer>
+<script src="/island.js"></script>
 </body>
 </html>

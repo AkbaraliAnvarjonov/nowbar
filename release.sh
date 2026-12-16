@@ -14,9 +14,15 @@ echo "$VERSION" > VERSION
 NO_INSTALL=1 ./build.sh
 
 # Sparkle uchun faqat oxirgi versiya saqlanadi (repo og'irlashmasin).
-rm -rf site/releases && mkdir -p site/releases site/download
+rm -rf site/releases site/download && mkdir -p site/releases site/download
+# Sparkle yangilanishi uchun zip (foydalanuvchi ko'rmaydi).
 ditto -c -k --keepParent build/NowBar.app "site/releases/NowBar-$VERSION.zip"
-cp "site/releases/NowBar-$VERSION.zip" site/download/NowBar.zip
+# Saytdan yuklash uchun DMG: ochilganda NowBar va Applications yorlig'i - sudrab qo'yish kifoya.
+STAGE=$(mktemp -d)
+ditto build/NowBar.app "$STAGE/NowBar.app"
+ln -s /Applications "$STAGE/Applications"
+hdiutil create -quiet -volname "NowBar" -srcfolder "$STAGE" -ov -format UDZO site/download/NowBar.dmg
+rm -rf "$STAGE"
 
 rm -f site/appcast.xml # faqat mavjud (oxirgi) versiya yozilsin, o'chirilgan zip'larga ishora qolmasin
 vendor/sparkle/bin/generate_appcast --account nowbar \
