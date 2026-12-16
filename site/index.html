@@ -4,98 +4,115 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NowBar - Mac uchun Dynamic Island</title>
-<meta name="description" content="Mac notch'i atrofida hozir qo'yilgan musiqani ko'rsatadigan Dynamic Island.">
-<style>
-  :root { --bg: #0a0a0b; --card: #141416; --line: #26262a; --text: #f4f4f5; --muted: #a1a1aa; }
-  * { box-sizing: border-box; margin: 0; }
-  body { background: var(--bg); color: var(--text); font: 16px/1.6 -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, sans-serif; -webkit-font-smoothing: antialiased; }
-  main { max-width: 760px; margin: 0 auto; padding: 0 24px 96px; }
-
-  .stage { position: relative; height: 230px; margin: 0 -24px 48px; background: radial-gradient(120% 90% at 50% 0%, #1c1c22 0%, var(--bg) 70%); overflow: hidden; }
-  .island { position: absolute; left: 50%; top: 0; transform: translateX(-50%); width: 260px; height: 34px; background: #000; border-radius: 0 0 14px 14px; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; transition: all .5s cubic-bezier(.3,1.4,.5,1); overflow: hidden; }
-  .island .cover { width: 20px; height: 20px; border-radius: 5px; background: linear-gradient(135deg, #ff5f6d, #ffc371); flex: none; transition: all .5s cubic-bezier(.3,1.4,.5,1); }
-  .island .eq { display: flex; gap: 2.5px; align-items: center; height: 16px; }
-  .island .eq i { width: 3px; height: 100%; border-radius: 2px; background: linear-gradient(#ffb36b, #ff6a5c80); animation: eq .5s ease-in-out infinite alternate; }
-  .island .eq i:nth-child(2) { animation-duration: .62s; } .island .eq i:nth-child(3) { animation-duration: .4s; } .island .eq i:nth-child(4) { animation-duration: .55s; }
-  @keyframes eq { from { transform: scaleY(.3); } to { transform: scaleY(1); } }
-  .island .meta { position: absolute; left: 92px; top: 52px; opacity: 0; transition: opacity .2s; white-space: nowrap; }
-  .island .meta b { display: block; font-size: 15px; } .island .meta span { color: var(--muted); font-size: 13px; }
-  .stage:hover .island { width: 400px; height: 150px; border-radius: 0 0 32px 32px; align-items: flex-start; padding: 40px 24px 0; background: linear-gradient(#000 22%, #3a1418); }
-  .stage:hover .island .cover { width: 56px; height: 56px; border-radius: 12px; }
-  .stage:hover .island .meta { opacity: 1; transition-delay: .18s; }
-  .hint { position: absolute; bottom: 18px; width: 100%; text-align: center; color: #52525b; font-size: 13px; }
-
-  h1 { font-size: 44px; line-height: 1.1; letter-spacing: -.02em; }
-  .lead { color: var(--muted); font-size: 18px; margin-top: 14px; }
-  .cta { display: flex; align-items: center; gap: 16px; margin-top: 32px; flex-wrap: wrap; }
-  .btn { display: inline-flex; align-items: center; gap: 10px; background: var(--text); color: #000; font-weight: 600; padding: 13px 22px; border-radius: 12px; text-decoration: none; transition: transform .15s; }
-  .btn:hover { transform: translateY(-1px); } .btn:active { transform: scale(.98); }
-  .ver { color: var(--muted); font-size: 14px; }
-
-  h2 { font-size: 22px; margin: 64px 0 20px; letter-spacing: -.01em; }
-  ol { list-style: none; padding: 0; counter-reset: s; display: grid; gap: 12px; }
-  ol li { counter-increment: s; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px 16px 58px; position: relative; }
-  ol li::before { content: counter(s); position: absolute; left: 18px; top: 16px; width: 26px; height: 26px; border-radius: 50%; background: #27272a; display: grid; place-items: center; font-size: 13px; font-weight: 600; }
-  .code { display: flex; align-items: center; gap: 8px; margin-top: 10px; background: #000; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; overflow-x: auto; }
-  .code code { flex: 1; white-space: nowrap; color: #e4e4e7; }
-  .code button { flex: none; background: #27272a; color: var(--text); border: 0; border-radius: 7px; padding: 5px 10px; font: inherit; font-size: 12px; cursor: pointer; }
-  .why { color: var(--muted); font-size: 14px; margin-top: 8px; }
-  ul.facts { padding-left: 20px; color: var(--muted); display: grid; gap: 6px; }
-  ul.facts b { color: var(--text); font-weight: 600; }
-  footer { margin-top: 64px; color: #52525b; font-size: 13px; }
-  @media (max-width: 520px) { h1 { font-size: 34px; } .stage:hover .island { width: 92vw; } }
-</style>
+<meta name="description" content="Mac notch'i atrofida hozir qo'yilgan musiqani ko'rsatadigan Dynamic Island. Spotify, Yandex Music, YouTube va boshqalar.">
+<meta property="og:title" content="NowBar - Mac uchun Dynamic Island">
+<meta property="og:description" content="Hozir qo'yilgan musiqa doim ko'z oldingizda - notch atrofida.">
+<meta property="og:image" content="https://nowbar-ten.vercel.app/img/island-expanded.png">
+<link rel="icon" href="/favicon.png">
+<link rel="stylesheet" href="/style.css">
+<script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body>
-<main>
-  <div class="stage">
-    <div class="island">
-      <div class="cover"></div>
-      <div class="meta"><b>Hozir qo'yilgan qo'shiq</b><span>Ijrochi</span></div>
-      <div class="eq"><i></i><i></i><i></i><i></i></div>
+<header>
+  <div class="wrap">
+    <a class="brand" href="/"><img src="/img/icon.png" alt="">NowBar</a>
+    <nav><a href="#imkoniyatlar">Imkoniyatlar</a><a href="#ornatish">O'rnatish</a><a href="#maxfiylik">Maxfiylik</a></nav>
+    <a class="btn small" href="/yuklab">Yuklab olish</a>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="hero">
+    <img class="icon" src="/img/icon.png" alt="NowBar ikonkasi">
+    <h1>Musiqangiz <span class="accent">notch'da</span>.</h1>
+    <p class="lead">NowBar - Mac uchun Dynamic Island. Hozir nima qo'yilgani doim ko'z oldingizda, boshqaruv esa bir harakatda.</p>
+    <div class="cta">
+      <a class="btn" href="/yuklab">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 5-5m-5 5-5-5M5 21h14"/></svg>
+        Mac uchun yuklab olish
+      </a>
+      <span class="meta">Tekin · Versiya <span id="version">1.0.0</span> · macOS 14+ · Apple Silicon va Intel</span>
     </div>
-    <div class="hint">Sichqonchani shu yerga olib keling</div>
+
+    <div class="shot-pair">
+      <figure><img src="/img/island-collapsed.png" alt="Yopiq island: muqova va ekvalayzer notch yonida"><figcaption>Doim: muqova va ekvalayzer notch yonida</figcaption></figure>
+      <figure><img src="/img/island-expanded.png" alt="Ochiq island: nom, progress va boshqaruv tugmalari"><figcaption>Sichqonchani olib borsangiz: to'liq pleyer</figcaption></figure>
+    </div>
   </div>
 
-  <h1>NowBar</h1>
-  <p class="lead">Mac notch'i atrofida hozir qo'yilgan musiqani ko'rsatadigan Dynamic Island. Spotify, Yandex Music, YouTube, Apple Music - hammasi bilan ishlaydi.</p>
+  <section id="imkoniyatlar">
+    <p class="eyebrow">Imkoniyatlar</p>
+    <h2>Kichkina, lekin hamma narsasi joyida</h2>
+    <div class="features">
+      <div class="feature">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
+        <h3>Istalgan pleyer</h3>
+        <p>Spotify, Yandex Music, YouTube, Apple Music - macOS'da nima o'ynasa, o'sha ko'rinadi.</p>
+      </div>
+      <div class="feature">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r="1.5"/><circle cx="17.5" cy="10.5" r="1.5"/><circle cx="8.5" cy="7.5" r="1.5"/><circle cx="6.5" cy="12.5" r="1.5"/><path d="M12 2a10 10 0 1 0 0 20c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.3A5.6 5.6 0 0 0 22 10c0-4.4-4.5-8-10-8Z"/></svg></div>
+        <h3>Muqova rangida</h3>
+        <p>Har qo'shiqda rang muqovaga qarab o'zgaradi. Xohlasangiz doim yashil.</p>
+      </div>
+      <div class="feature">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8Z"/></svg></div>
+        <h3>Yengil</h3>
+        <p>Fonda deyarli 0% CPU. Musiqa yo'q paytda ko'rinmaydi, kompyuter yonganda o'zi ishga tushadi.</p>
+      </div>
+      <div class="feature">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div>
+        <h3>Bir harakatda boshqaruv</h3>
+        <p>Pauza, keyingi, oldingi va progress bar'ni bosib kerakli joyga o'tish.</p>
+      </div>
+      <div class="feature">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></div>
+        <h3>O'zi yangilanadi</h3>
+        <p>Yangi versiya chiqsa NowBar o'zi xabar beradi va bir bosishda yangilanadi.</p>
+      </div>
+      <div class="feature">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></div>
+        <h3>Notch'ga moslashadi</h3>
+        <p>Har bir MacBook'ning notch o'lchami avtomatik aniqlanadi. Notch'siz Mac'da menu bar o'rtasida chiqadi.</p>
+      </div>
+    </div>
+    <div class="apps"><span>Spotify</span><span>Yandex Music</span><span>YouTube</span><span>Apple Music</span><span>VK Музыка</span><span>SoundCloud</span><span>va boshqalar</span></div>
+  </section>
 
-  <div class="cta">
-    <a class="btn" href="/download/NowBar.zip">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 5-5m-5 5-5-5M5 21h14"/></svg>
-      Mac uchun yuklab olish
-    </a>
-    <span class="ver">Versiya <span id="version">1.0.0</span> · macOS 14+ · Apple Silicon va Intel</span>
+  <section id="ornatish">
+    <p class="eyebrow">O'rnatish</p>
+    <h2>Bir daqiqada tayyor</h2>
+    <p class="sub">NowBar App Store'dan emas, shuning uchun birinchi ochishda macOS bir marta ruxsat so'raydi. Terminal kerak emas.</p>
+    <div class="steps">
+      <div class="step"><div><h3>Yuklab oling</h3><p>Zip ochiladi, <b>NowBar</b>'ni <b>Applications</b> papkasiga sudrab o'tkazing.</p></div></div>
+      <div class="step"><div><h3>Oching va ruxsat bering</h3><p>macOS ogohlantirsa: <b>System Settings → Privacy &amp; Security</b> → pastda <b>Open Anyway</b>.</p></div></div>
+      <div class="step"><div><h3>Musiqa qo'ying</h3><p>Island notch atrofida paydo bo'ladi. Sichqonchani olib borsangiz ochiladi.</p></div></div>
+    </div>
+    <p class="sub" style="margin-top:22px"><a href="/yuklab">Rasmli batafsil yo'riqnoma →</a></p>
+  </section>
+
+  <section id="maxfiylik">
+    <p class="eyebrow">Maxfiylik</p>
+    <h2>Qo'shiqlaringiz sizda qoladi</h2>
+    <div class="privacy">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg>
+      <p><b>NowBar hech qanday ma'lumot yubormaydi.</b> Nima eshitayotganingiz faqat sizning Mac'ingizda. Ilova internetga faqat yangi versiya bormi deb tekshirish uchun chiqadi. Bu sayt esa tashriflar sonini cookie'siz, anonim hisoblaydi.</p>
+    </div>
+  </section>
+
+  <div class="final">
+    <h2>Sinab ko'ring</h2>
+    <p class="sub">Yoqmasa - Applications'dan o'chirib tashlang, iz qolmaydi.</p>
+    <div class="cta"><a class="btn" href="/yuklab">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 5-5m-5 5-5-5M5 21h14"/></svg>
+      Mac uchun yuklab olish</a></div>
   </div>
-
-  <h2>O'rnatish</h2>
-  <ol>
-    <li><b>NowBar.zip</b> ni yuklab oling va ochib yuboring (Downloads'da ikki marta bosing).</li>
-    <li><b>NowBar</b> ilovasini <b>Applications</b> papkasiga sudrab o'tkazing.</li>
-    <li>
-      <b>Terminal</b> ni oching va shu buyruqni qo'yib Enter bosing:
-      <div class="code"><code id="cmd">xattr -dr com.apple.quarantine /Applications/NowBar.app</code><button onclick="copyCmd(this)">Nusxa olish</button></div>
-      <p class="why">NowBar App Store'dan emas, shuning uchun macOS uni "noma'lum dasturchi" deb bloklaydi. Bu buyruq faqat shu ilovadan blokni olib tashlaydi. Bir marta qilinadi.</p>
-    </li>
-    <li><b>NowBar</b> ni oching. Musiqa qo'ying - notch atrofida island paydo bo'ladi. Sichqonchani olib borsangiz ochiladi.</li>
-  </ol>
-
-  <h2>Bilish kerak</h2>
-  <ul class="facts">
-    <li><b>Yangilanishlar o'zi keladi.</b> Yangi versiya chiqsa, NowBar o'zi so'raydi va bir bosishda yangilanadi.</li>
-    <li><b>Kompyuter yonganda o'zi ishga tushadi</b> va musiqa qo'yilmaguncha ko'rinmaydi. Menu bar'dagi ♪ belgisidan sozlanadi.</li>
-    <li><b>Rang</b> qo'shiq muqovasiga qarab o'zgaradi yoki yashil bo'ladi (♪ → Rang).</li>
-    <li><b>Notch'li MacBook'larda</b> eng chiroyli ko'rinadi. Notch'siz Mac'da menu bar o'rtasida chiqadi.</li>
-  </ul>
-
-  <footer>NowBar · do'stlar va oila uchun</footer>
 </main>
-<script>
-  function copyCmd(btn) {
-    navigator.clipboard.writeText(document.getElementById('cmd').textContent);
-    btn.textContent = 'Nusxa olindi';
-    setTimeout(() => btn.textContent = 'Nusxa olish', 1500);
-  }
-</script>
+
+<footer>
+  <div class="wrap">
+    <span>NowBar · do'stlar va oila uchun</span>
+    <span>Ichida: <a href="https://github.com/ungive/mediaremote-adapter">mediaremote-adapter</a>, <a href="https://sparkle-project.org">Sparkle</a></span>
+  </div>
+</footer>
 </body>
 </html>

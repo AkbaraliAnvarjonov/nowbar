@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NowBar yuklanmoqda - o'rnatish yo'riqnomasi</title>
+<link rel="icon" href="/favicon.png">
+<link rel="stylesheet" href="/style.css">
+<script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <a class="brand" href="/"><img src="/img/icon.png" alt="">NowBar</a>
+    <a class="btn small" href="/download/NowBar.zip">Qayta yuklash</a>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="hero" style="padding-bottom:0">
+    <img class="icon" src="/img/icon.png" alt="">
+    <h1 style="font-size:clamp(34px,5vw,52px)">Rahmat! <span class="accent">NowBar</span> yuklanmoqda</h1>
+    <div class="downloading" id="status"><span class="spinner"></span>Yuklab olish boshlanmoqda...</div>
+    <p class="meta" style="margin-top:8px">Boshlanmadimi? <a href="/download/NowBar.zip">Shu yerni bosing</a>.</p>
+  </div>
+
+  <section style="padding-top:64px">
+    <h2>4 qadamda o'rnating</h2>
+    <p class="sub">Faqat birinchi marta. Keyingi yangilanishlar o'zi keladi.</p>
+
+    <div class="steps">
+      <div class="step"><div>
+        <h3>Zip'ni oching</h3>
+        <p><b>Downloads</b> papkasidagi <b>NowBar.zip</b>'ni ikki marta bosing (Safari ko'pincha o'zi ochib qo'yadi).</p>
+      </div></div>
+
+      <div class="step"><div>
+        <h3>Applications'ga o'tkazing</h3>
+        <p><b>NowBar</b>'ni <b>Applications</b> (Программы) papkasiga sudrab tashlang.</p>
+        <div class="mock drag">
+          <div class="app"><img src="/img/icon.png" alt="">NowBar</div>
+          <div class="arrow">→</div>
+          <div class="app"><span class="folder"></span>Applications</div>
+        </div>
+      </div></div>
+
+      <div class="step"><div>
+        <h3>Oching - macOS ogohlantiradi</h3>
+        <p>Applications'da NowBar'ni ikki marta bosing. App Store'dan emasligi uchun macOS shunday oyna chiqaradi - <b>Done</b> (Готово) ni bosing.</p>
+        <div class="mock dialog">
+          <img src="/img/icon.png" alt="">
+          <b>"NowBar" Not Opened</b>
+          <p>Apple could not verify "NowBar" is free of malware...</p>
+          <span class="mbtn primary">Done</span>
+          <span class="mbtn">Move to Trash</span>
+        </div>
+        <p class="note">Bu oddiy holat: NowBar Apple'ning pullik imzosisiz tarqatiladi. Ilova ichida zararli narsa yo'q.</p>
+      </div></div>
+
+      <div class="step"><div>
+        <h3>Ruxsat bering</h3>
+        <p><kbd></kbd> menyu → <b>System Settings</b> (Системные настройки) → <b>Privacy &amp; Security</b> (Конфиденциальность и безопасность). Pastga tushing va <b>Open Anyway</b> (Всё равно открыть) ni bosing, so'ng parolingizni kiriting.</p>
+        <div class="mock">
+          <div class="path">Privacy &amp; Security › Security</div>
+          <div class="row" style="display:flex;align-items:center;gap:12px">
+            <span class="txt">"NowBar" was blocked to protect your Mac.</span>
+            <span class="open">Open Anyway</span>
+          </div>
+        </div>
+        <p class="note">Shundan so'ng NowBar ochiladi va qisqa qo'llanma ko'rsatadi. Musiqa qo'ying - island notch atrofida paydo bo'ladi.</p>
+      </div></div>
+    </div>
+
+    <div class="privacy">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg>
+      <p><b>O'chirish oson:</b> menu bar'dagi NowBar belgisi → <b>Chiqish</b>, keyin Applications'dan NowBar'ni Trash'ga tashlang.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>NowBar · do'stlar va oila uchun</span>
+    <a href="/">Bosh sahifa</a>
+  </div>
+</footer>
+
+<script>
+  // Sahifa ochilishi bilan yuklashni boshlaymiz. Bu sahifaga kirishlar soni = yuklab olishlar soni (Vercel Analytics).
+  setTimeout(() => {
+    const a = document.createElement('a');
+    a.href = '/download/NowBar.zip';
+    a.download = 'NowBar.zip';
+    document.body.appendChild(a);
+    a.click();
+    document.getElementById('status').innerHTML = '✓ Yuklab olish boshlandi - Downloads papkasini tekshiring';
+  }, 700);
+</script>
+</body>
+</html>

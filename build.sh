@@ -24,6 +24,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <key>CFBundleIdentifier</key><string>uz.khabibkhanov.nowbar</string>
     <key>CFBundleName</key><string>NowBar</string>
     <key>CFBundleExecutable</key><string>NowBar</string>
+    <key>CFBundleIconFile</key><string>AppIcon</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>$VERSION</string>
     <key>CFBundleVersion</key><string>$VERSION</string>
@@ -41,11 +42,13 @@ PLIST
 ditto vendor/sparkle/Sparkle.framework "$APP/Contents/Frameworks/Sparkle.framework"
 ditto vendor/MediaRemoteAdapter.framework "$APP/Contents/Frameworks/MediaRemoteAdapter.framework"
 cp vendor/mediaremote-adapter.pl "$APP/Contents/Resources/"
+# Ikonka scripts/render-assets.sh bilan yaratiladi (birinchi marta bo'lmasligi mumkin).
+[ -f assets/AppIcon.icns ] && cp assets/AppIcon.icns "$APP/Contents/Resources/"
 
 for ARCH in arm64 x86_64; do
     swiftc -O -swift-version 5 -parse-as-library -target "$ARCH-apple-macos14.0" \
         -F vendor/sparkle -framework Sparkle -Xlinker -rpath -Xlinker @executable_path/../Frameworks \
-        main.swift -o "build/NowBar-$ARCH"
+        *.swift -o "build/NowBar-$ARCH"
 done
 lipo -create build/NowBar-arm64 build/NowBar-x86_64 -output "$APP/Contents/MacOS/NowBar"
 rm build/NowBar-arm64 build/NowBar-x86_64

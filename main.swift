@@ -49,9 +49,33 @@ final class Player: ObservableObject {
 
     init() { applyAccent() }
 
+    /// Xush kelibsiz oynasi va sayt rasmlari uchun namunaviy holat. Stream ishga tushirilmaydi.
+    func showDemo() {
+        let demo = Track(title: "Yulduzlar ostida", artist: "NowBar", duration: 214, isPlaying: true)
+        track = demo
+        display = demo
+        elapsed = 83
+        elapsedAt = Date()
+        setArtwork(.demoArtwork)
+    }
+
     // MARK: Stream
 
+    /// Saytdan yuklangan ilova karantin belgisi bilan keladi. Foydalanuvchi NowBar'ga "Open Anyway" bilan ruxsat
+    /// bergandan keyin ham ichidagi adapter framework karantinda qoladi va /usr/bin/perl uni yuklay olmaydi
+    /// (Gatekeeper uni alohida bloklaydi). Shuning uchun faqat o'z bundle'imizdan belgini olib tashlaymiz.
+    private static func clearOwnQuarantine() {
+        let binary = framework + "/Versions/A/MediaRemoteAdapter"
+        guard getxattr(binary, "com.apple.quarantine", nil, 0, 0, 0) >= 0 else { return }
+        let xattr = Process()
+        xattr.executableURL = URL(fileURLWithPath: "/usr/bin/xattr")
+        xattr.arguments = ["-dr", "com.apple.quarantine", Bundle.main.bundlePath]
+        try? xattr.run()
+        xattr.waitUntilExit()
+    }
+
     func start() {
+        Self.clearOwnQuarantine()
         buffer.removeAll() // oldingi (yiqilgan) jarayondan qolgan chala qator yangisiga aralashmasin
         let process = Process()
         process.executableURL = Self.perl
@@ -218,6 +242,45 @@ final class Player: ObservableObject {
 }
 
 extension NSImage {
+    /// Namunaviy muqova (shom: quyosh va tepaliklar), kod bilan chizilgan.
+    static let demoArtwork = NSImage(size: NSSize(width: 300, height: 300), flipped: false) { r in
+        NSGradient(colors: [NSColor(red: 0.98, green: 0.36, blue: 0.45, alpha: 1),
+                            NSColor(red: 1.0, green: 0.74, blue: 0.42, alpha: 1)])?.draw(in: r, angle: 90)
+        NSColor(white: 1, alpha: 0.9).setFill()
+        NSBezierPath(ovalIn: NSRect(x: 115, y: 120, width: 70, height: 70)).fill()
+        for (i, color) in [NSColor(red: 0.55, green: 0.16, blue: 0.33, alpha: 0.85),
+                           NSColor(red: 0.28, green: 0.07, blue: 0.22, alpha: 1)].enumerated() {
+            let base = CGFloat(i) * 45
+            let hills = NSBezierPath()
+            hills.move(to: NSPoint(x: 0, y: 0))
+            hills.line(to: NSPoint(x: 0, y: 120 - base))
+            hills.curve(to: NSPoint(x: 300, y: 95 - base),
+                        controlPoint1: NSPoint(x: 100, y: 175 - base), controlPoint2: NSPoint(x: 190, y: 40 - base))
+            hills.line(to: NSPoint(x: 300, y: 0))
+            hills.close()
+            color.setFill()
+            hills.fill()
+        }
+        return true
+    }
+
+    /// Menu bar belgisi: island ichida muqova va ekvalayzer. Template - tizim rangiga moslashadi.
+    static let menuBarIcon: NSImage = {
+        let image = NSImage(size: NSSize(width: 22, height: 14), flipped: false) { _ in
+            NSColor.black.setFill()
+            NSBezierPath(roundedRect: NSRect(x: 0, y: 2, width: 22, height: 10), xRadius: 5, yRadius: 5).fill()
+            NSGraphicsContext.current?.compositingOperation = .clear
+            NSBezierPath(roundedRect: NSRect(x: 3, y: 4.5, width: 5, height: 5), xRadius: 1.5, yRadius: 1.5).fill()
+            for (i, h) in [CGFloat(3), 6, 4].enumerated() {
+                NSBezierPath(roundedRect: NSRect(x: 12.5 + CGFloat(i) * 2.5, y: 7 - h / 2, width: 1.5, height: h),
+                             xRadius: 0.75, yRadius: 0.75).fill()
+            }
+            return true
+        }
+        image.isTemplate = true
+        return image
+    }()
+
     /// Muqovadagi eng jonli rang (to'yinganlik x yorqinlik bo'yicha), qora fonda ko'rinadigan qilib.
     /// Muqova kulrang/oq-qora bo'lsa, oq qaytadi.
     var accentColor: Color? {
@@ -315,12 +378,34 @@ struct NotchShape: Shape {
     }
 }
 
-/// Ekvalayzer Core Animation'da: animatsiyani render server bajaradi, ilova CPU'si deyarli sarflanmaydi.
-/// (SwiftUI TimelineView bilan doimiy ~8% CPU ketardi.)
-struct Equalizer: NSViewRepresentable {
+struct Equalizer: View {
     var playing: Bool
     var color: Color
     var height: CGFloat
+    /// ImageRenderer NSView'ni chiza olmaydi: sayt rasmlari uchun statik ustunlar chiziladi.
+    static var staticMode = false
+
+    var body: some View {
+        if Self.staticMode {
+            HStack(spacing: 2.5) {
+                ForEach(Array([0.55, 1.0, 0.4, 0.8].enumerated()), id: \.offset) { _, level in
+                    Capsule()
+                        .fill(LinearGradient(colors: [color, color.opacity(0.55)], startPoint: .top, endPoint: .bottom))
+                        .frame(width: 3, height: height * level)
+                }
+            }
+            .frame(height: height)
+        } else {
+            EqualizerLayer(playing: playing, color: color)
+        }
+    }
+}
+
+/// Ekvalayzer Core Animation'da: animatsiyani render server bajaradi, ilova CPU'si deyarli sarflanmaydi.
+/// (SwiftUI TimelineView bilan doimiy ~8% CPU ketardi.)
+struct EqualizerLayer: NSViewRepresentable {
+    var playing: Bool
+    var color: Color
 
     func makeNSView(context: Context) -> EqualizerView { EqualizerView() }
 
@@ -653,6 +738,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var hovering = false
     private var peek: DispatchWorkItem?
     private var hideWork: DispatchWorkItem?
+    private let welcome = WelcomeController()
     private var lastTitle = ""
     private var mouseTimer: Timer?
     private var subscriptions = Set<AnyCancellable>()
@@ -673,7 +759,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
 
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        statusItem.button?.image = NSImage(systemSymbolName: "music.note", accessibilityDescription: "NowBar")
+        statusItem.button?.image = .menuBarIcon
+        statusItem.button?.toolTip = "NowBar"
         let menu = NSMenu()
         menu.delegate = self
         statusItem.menu = menu
@@ -696,6 +783,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         player.start()
         mouseTimer = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { [weak self] _ in self?.trackMouse() }
+
+        if !WelcomeController.wasShown { welcome.show() }
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -831,6 +920,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             menu.addItem(ActionItem("Pleyerni ochish") { [player] in player.openApp() })
         }
         menu.addItem(.separator())
+        menu.addItem(ActionItem("Qo'llanma") { [welcome] in welcome.show() })
         menu.addItem(ActionItem("Yangilanishlarni tekshirish") { [updater] in
             // Menu bar ilovasi: Sparkle oynasi boshqa oynalar ortida qolmasligi uchun.
             NSApp.activate(ignoringOtherApps: true)
@@ -853,6 +943,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 @main
 enum Main {
     static func main() {
+        let args = CommandLine.arguments
+        if let i = args.firstIndex(of: "--render-assets"), i + 1 < args.count {
+            MainActor.assumeIsolated { AssetRenderer.run(to: URL(fileURLWithPath: args[i + 1])) }
+            return
+        }
         let app = NSApplication.shared
         let delegate = AppDelegate()
         app.delegate = delegate

@@ -8,7 +8,11 @@ Sayt: https://nowbar-ten.vercel.app
 ```sh
 ./scripts/setup.sh   # bir marta: mediaremote-adapter va Sparkle
 ./build.sh           # yig'adi, ~/Applications ga o'rnatadi, ishga tushiradi
+./scripts/render-assets.sh   # dizayn o'zgarsa: ikonka (assets/) va sayt rasmlari (site/img) qayta chiziladi
 ```
+
+Statistika: sayt Vercel Web Analytics bilan cookie'siz hisoblanadi. `/yuklab` sahifasiga kirishlar soni = yuklab olishlar.
+Ilovaning o'zi hech qanday ma'lumot yubormaydi.
 
 ## Yangi versiya chiqarish
 
