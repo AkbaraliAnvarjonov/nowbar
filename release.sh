@@ -21,12 +21,9 @@ NO_INSTALL=1 ./build.sh
 rm -rf "$DIST" && mkdir -p "$DIST/updates"
 # Sparkle yangilanishi uchun zip (foydalanuvchi ko'rmaydi). DMG alohida turadi: appcast faqat zip'dan.
 ditto -c -k --keepParent build/NowBar.app "$DIST/updates/NowBar-$VERSION.zip"
-# Saytdan yuklash uchun DMG: ochilganda NowBar va Applications yorlig'i - sudrab qo'yish kifoya.
-STAGE=$(mktemp -d)
-ditto build/NowBar.app "$STAGE/NowBar.app"
-ln -s /Applications "$STAGE/Applications"
-hdiutil create -quiet -volname "NowBar" -srcfolder "$STAGE" -ov -format UDZO "$DIST/NowBar.dmg"
-rm -rf "$STAGE"
+# Saytdan yuklash uchun DMG: fonli oyna, NowBar va Applications yorlig'i orasida strelka - sudrab qo'yish kifoya.
+# dmgbuild: pip3 install --user dmgbuild (Finder'ni boshqarmaydi, .DS_Store'ni o'zi yozadi).
+python3 -m dmgbuild -s scripts/dmg-settings.py -D app=build/NowBar.app "NowBar" "$DIST/NowBar.dmg" >/dev/null 2>&1
 
 rm -f site/appcast.xml # faqat oxirgi versiya yozilsin
 vendor/sparkle/bin/generate_appcast --account nowbar \

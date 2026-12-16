@@ -22,5 +22,6 @@ sips -z 256 256 "$OUT/icon-1024.png" --out site/img/icon.png >/dev/null
 sips -z 64 64 "$OUT/icon-1024.png" --out site/favicon.png >/dev/null
 cp "$OUT/island-collapsed.png" "$OUT/island-expanded.png" site/img/
 sips -s format jpeg -s formatOptions 88 "$OUT/og.png" --out site/img/og.jpg >/dev/null # ijtimoiy rasm 1 MB dan kichik bo'lishi kerak
+tiffutil -cathidpicheck "$OUT/dmg-bg.png" "$OUT/dmg-bg@2x.png" -out assets/dmg-background.tiff >/dev/null
 rm -rf "$OUT"
-echo "Tayyor: assets/AppIcon.icns, site/img/"
+echo "Tayyor: assets/AppIcon.icns, assets/dmg-background.tiff, site/img/"

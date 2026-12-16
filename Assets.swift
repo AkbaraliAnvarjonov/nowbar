@@ -38,6 +38,10 @@ enum AssetRenderer {
         island.visible = true
         island.expanded = true
         save(SocialCard(player: player, island: island), scale: 1, to: dir.appendingPathComponent("og.png"))
+
+        // DMG oynasi foni (660x400): oddiy va Retina uchun, render-assets.sh bitta .tiff qiladi.
+        save(DMGBackground(), scale: 1, to: dir.appendingPathComponent("dmg-bg.png"))
+        save(DMGBackground(), scale: 2, to: dir.appendingPathComponent("dmg-bg@2x.png"))
     }
 
     @MainActor
@@ -83,6 +87,52 @@ struct SocialCard: View {
         .frame(width: 1280, height: 640)
         .background(LinearGradient(colors: [Color(red: 0.12, green: 0.1, blue: 0.2), Color(red: 0.03, green: 0.03, blue: 0.06)],
                                    startPoint: .topLeading, endPoint: .bottomTrailing))
+    }
+}
+
+/// DMG ochilganda ko'rinadigan oyna foni. Belgilar release.sh dagi dmgbuild sozlamasi bo'yicha
+/// (180, 200) va (480, 200) nuqtalarda turadi; strelka ularning orasida.
+/// Fon och rangda: Finder belgi nomlarini qora yozadi, qorong'i fonda ular o'qilmaydi.
+struct DMGBackground: View {
+    private let ink = Color(red: 0.16, green: 0.13, blue: 0.24)
+    private let warm = [Color(red: 0.98, green: 0.36, blue: 0.45), Color(red: 1.0, green: 0.74, blue: 0.42)]
+
+    var body: some View {
+        ZStack {
+            LinearGradient(colors: [Color(red: 0.98, green: 0.97, blue: 1.0), Color(red: 0.92, green: 0.9, blue: 0.97)],
+                           startPoint: .top, endPoint: .bottom)
+            RadialGradient(colors: [warm[0].opacity(0.12), .clear], center: UnitPoint(x: 0.5, y: 0.5),
+                           startRadius: 0, endRadius: 300)
+
+            VStack(spacing: 4) {
+                Text("NowBar'ni o'rnatish").font(.system(size: 20, weight: .bold)).foregroundStyle(ink)
+                Text("Mac uchun Dynamic Island").font(.system(size: 12.5)).foregroundStyle(ink.opacity(0.5))
+            }
+            .position(x: 330, y: 58)
+
+            // Strelka: chap belgidan o'ng belgiga, yengil yoy.
+            Path { p in
+                p.move(to: CGPoint(x: 265, y: 206))
+                p.addQuadCurve(to: CGPoint(x: 392, y: 206), control: CGPoint(x: 330, y: 178))
+            }
+            .stroke(LinearGradient(colors: warm, startPoint: .leading, endPoint: .trailing),
+                    style: StrokeStyle(lineWidth: 3.5, lineCap: .round, dash: [2, 9]))
+            Path { p in
+                p.move(to: CGPoint(x: 380, y: 194))
+                p.addLine(to: CGPoint(x: 394, y: 207))
+                p.addLine(to: CGPoint(x: 378, y: 216))
+            }
+            .stroke(warm[1], style: StrokeStyle(lineWidth: 3.5, lineCap: .round, lineJoin: .round))
+
+            VStack(spacing: 5) {
+                Text("NowBar belgisini Applications papkasiga sudrang")
+                    .font(.system(size: 13.5, weight: .semibold)).foregroundStyle(ink.opacity(0.8))
+                Text("Drag NowBar to Applications · Перетащите NowBar в Applications")
+                    .font(.system(size: 11)).foregroundStyle(ink.opacity(0.45))
+            }
+            .position(x: 330, y: 330)
+        }
+        .frame(width: 660, height: 400)
     }
 }
 
