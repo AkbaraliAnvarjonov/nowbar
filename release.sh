@@ -18,6 +18,7 @@ rm -rf site/releases && mkdir -p site/releases site/download
 ditto -c -k --keepParent build/NowBar.app "site/releases/NowBar-$VERSION.zip"
 cp "site/releases/NowBar-$VERSION.zip" site/download/NowBar.zip
 
+rm -f site/appcast.xml # faqat mavjud (oxirgi) versiya yozilsin, o'chirilgan zip'larga ishora qolmasin
 vendor/sparkle/bin/generate_appcast --account nowbar \
     --download-url-prefix "$SITE_URL/releases/" \
     -o site/appcast.xml site/releases
