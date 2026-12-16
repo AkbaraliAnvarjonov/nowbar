@@ -17,10 +17,10 @@ struct IslandSettings: View {
         VStack(spacing: 0) {
             Color.clear.frame(height: island.notch.height + Island.topGap)
 
-            HStack(spacing: 10) {
+            HStack(spacing: 8) {
                 IslandIconButton(symbol: "chevron.left", help: "Orqaga") { island.page = .player }
                 Text("Sozlamalar")
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(.white)
                 Spacer()
                 Text("NowBar \(version)")
@@ -29,14 +29,14 @@ struct IslandSettings: View {
             }
             .frame(height: Island.control)
 
-            Color.clear.frame(height: 12)
+            Color.clear.frame(height: 10)
 
             row("Rang") {
                 Segmented(options: ["Albomga mos", "Yashil"], selected: player.useAlbumColor ? 0 : 1,
                           accent: player.accent) { player.useAlbumColor = $0 == 0 }
             }
 
-            Color.clear.frame(height: 8)
+            Color.clear.frame(height: 6)
 
             row("Kompyuter yonganda ishga tushsin") {
                 Toggle("", isOn: $launchAtLogin)
@@ -49,9 +49,9 @@ struct IslandSettings: View {
                     }
             }
 
-            Color.clear.frame(height: 12)
+            Color.clear.frame(height: 10)
 
-            HStack(spacing: 8) {
+            HStack(spacing: 6) {
                 IslandPill(title: "Fikr bildirish", symbol: "bubble.left.fill") { island.showFeedback() }
                 IslandPill(title: "Yangilash", symbol: "arrow.triangle.2.circlepath") { island.checkForUpdates() }
                 Spacer()
@@ -69,7 +69,7 @@ struct IslandSettings: View {
     private func row<Content: View>(_ title: String, @ViewBuilder _ content: () -> Content) -> some View {
         HStack {
             Text(title)
-                .font(.system(size: 13))
+                .font(.system(size: 12))
                 .foregroundStyle(.white.opacity(0.85))
             Spacer()
             content()
@@ -89,7 +89,7 @@ struct IslandIconButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.system(size: 12, weight: .semibold))
+                .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(.white.opacity(0.7))
                 .frame(width: Island.control, height: Island.control)
                 .background(.white.opacity(0.1), in: Circle())
@@ -108,12 +108,12 @@ struct IslandPill: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 6) {
-                Image(systemName: symbol).font(.system(size: 11, weight: .semibold))
-                Text(title).font(.system(size: 12, weight: .medium))
+            HStack(spacing: 5) {
+                Image(systemName: symbol).font(.system(size: 10, weight: .semibold))
+                Text(title).font(.system(size: 11.5, weight: .medium))
             }
             .foregroundStyle(.white.opacity(0.85))
-            .padding(.horizontal, 12)
+            .padding(.horizontal, 10)
             .frame(height: Island.control)
             .background(.white.opacity(0.1), in: Capsule())
             .contentShape(Capsule())
@@ -135,9 +135,9 @@ struct Segmented: View {
             ForEach(Array(options.enumerated()), id: \.offset) { index, title in
                 Button { onSelect(index) } label: {
                     Text(title)
-                        .font(.system(size: 12, weight: index == selected ? .semibold : .medium))
+                        .font(.system(size: 11.5, weight: index == selected ? .semibold : .medium))
                         .foregroundStyle(index == selected ? .black : .white.opacity(0.7))
-                        .padding(.horizontal, 11)
+                        .padding(.horizontal, 10)
                         .frame(height: Island.control - 4)
                         .background {
                             if index == selected {

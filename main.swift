@@ -310,26 +310,27 @@ final class Island: ObservableObject {
     static let wing: CGFloat = coverSmall + 2 * 5
     static let collapsedRadius: CGFloat = 12
 
-    static let expandedWidth: CGFloat = 400
-    /// Burchak radiusi = ichki chekinish + muqova radiusi (konsentrik): 32 = 20 + 12.
-    static let expandedRadius: CGFloat = 32
-    static let inset: CGFloat = 20
+    static let expandedWidth: CGFloat = 360
+    /// Burchak radiusi = ichki chekinish + muqova radiusi (konsentrik): 26 = 16 + 10.
+    static let expandedRadius: CGFloat = 26
+    static let inset: CGFloat = 16
     static let pad: CGFloat = ear + inset
-    static let topGap: CGFloat = 10
-    static let bottomGap: CGFloat = 16
+    static let topGap: CGFloat = 8
+    static let bottomGap: CGFloat = 14
     /// Barcha ikkinchi darajali tugmalar (⚙, orqaga, tanlov, amal) balandligi.
-    static let control: CGFloat = 28
-    static let coverBig: CGFloat = 56
+    static let control: CGFloat = 26
+    static let coverBig: CGFloat = 48
     static let coverRadius: CGFloat = expandedRadius - inset
     static let eqWidth: CGFloat = 19.5
     static let eqSmallScale: CGFloat = 0.8
 
-    // Pleyer: muqova qatori, 14, progress, 10, tugmalar.
+    // Pleyer: muqova qatori, rowGap, progress, 8, tugmalar.
+    static let rowGap: CGFloat = 12
     static let progressHeight: CGFloat = 12
-    static let expandedBody = topGap + coverBig + 14 + progressHeight + 10 + control + bottomGap
-    // Sozlamalar: sarlavha, 12, rang, 8, avto ishga tushish, 12, amallar.
-    static let settingsBody = topGap + control + 12 + control + 8 + control + 12 + control + bottomGap
-    static let idleTile: CGFloat = 36
+    static let expandedBody = topGap + coverBig + rowGap + progressHeight + 8 + control + bottomGap
+    // Sozlamalar: sarlavha, 10, rang, 6, avto ishga tushish, 10, amallar.
+    static let settingsBody = topGap + control + 10 + control + 6 + control + 10 + control + bottomGap
+    static let idleTile: CGFloat = 32
     static let idleBody = topGap + idleTile + bottomGap
     static let maxBody = max(expandedBody, settingsBody)
 
@@ -665,15 +666,15 @@ struct IslandView: View {
         return VStack(spacing: 0) {
             Color.clear.frame(height: island.notch.height + Island.topGap)
 
-            HStack(spacing: 14) {
+            HStack(spacing: 12) {
                 // Muqova va ekvalayzer alohida chiziladi, bu yerda faqat joy band qilinadi.
                 Color.clear.frame(width: Island.coverBig, height: Island.coverBig)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(t.title)
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(.white)
                     Text(t.artist)
-                        .font(.system(size: 12))
+                        .font(.system(size: 11.5))
                         .foregroundStyle(.white.opacity(0.6))
                 }
                 .lineLimit(1)
@@ -686,7 +687,7 @@ struct IslandView: View {
             .frame(height: Island.coverBig)
             .animation(.easeInOut(duration: 0.3), value: t.title)
 
-            Color.clear.frame(height: 14)
+            Color.clear.frame(height: Island.rowGap)
 
             TimelineView(.periodic(from: .now, by: 0.25)) { ctx in
                 let pos = player.position(at: ctx.date)
@@ -703,14 +704,14 @@ struct IslandView: View {
             }
             .frame(height: Island.progressHeight)
 
-            Color.clear.frame(height: 10)
+            Color.clear.frame(height: 8)
 
             ZStack {
                 // O'yin tugmalari aniq o'rtada, ⚙ chap chetda (o'ng chet bo'sh - simmetriya).
-                HStack(spacing: 36) {
-                    control("backward.fill", 17) { player.previous() }
-                    control(t.isPlaying ? "pause.fill" : "play.fill", 24) { player.togglePlay() }
-                    control("forward.fill", 17) { player.next() }
+                HStack(spacing: 30) {
+                    control("backward.fill", 15) { player.previous() }
+                    control(t.isPlaying ? "pause.fill" : "play.fill", 21) { player.togglePlay() }
+                    control("forward.fill", 15) { player.next() }
                 }
                 HStack {
                     IslandIconButton(symbol: "gearshape.fill", help: "Sozlamalar") { island.page = .settings }
@@ -729,19 +730,19 @@ struct IslandView: View {
     private var idleContent: some View {
         VStack(spacing: 0) {
             Color.clear.frame(height: island.notch.height + Island.topGap)
-            HStack(spacing: 12) {
+            HStack(spacing: 10) {
                 Image(systemName: "music.note")
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(.white.opacity(0.7))
                     .frame(width: Island.idleTile, height: Island.idleTile)
                     .background(.white.opacity(0.08),
                                 in: RoundedRectangle(cornerRadius: Island.coverRadius - 2, style: .continuous))
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Hech narsa qo'yilmagan")
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.system(size: 12.5, weight: .semibold))
                         .foregroundStyle(.white)
                     Text("Istalgan pleyerda musiqa qo'ying")
-                        .font(.system(size: 11.5))
+                        .font(.system(size: 11))
                         .foregroundStyle(.white.opacity(0.5))
                 }
                 Spacer()
@@ -760,7 +761,7 @@ struct IslandView: View {
                 .font(.system(size: size))
                 .foregroundStyle(.white)
                 .contentTransition(.symbolEffect(.replace))
-                .frame(width: 32, height: 28)
+                .frame(width: 30, height: Island.control)
                 .contentShape(Rectangle())
         }
         .buttonStyle(PressStyle())
