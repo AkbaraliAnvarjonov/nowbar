@@ -39,6 +39,9 @@ brew tap khabibkhanov/tap && brew trust --tap khabibkhanov/tap
 brew install --cask khabibkhanov/tap/nowbar
 ```
 
+NowBar is not notarized by Apple yet, so on first launch macOS may block it.
+Open **System Settings → Privacy & Security** and click **Open Anyway** at the bottom. You only do this once.
+
 ## How it compares
 
 There are many notch apps. NowBar does one thing - now playing - and tries to do it lightly.
@@ -77,21 +80,9 @@ macOS 15.4 and later block the private MediaRemote framework for third-party app
 NowBar uses [mediaremote-adapter](https://github.com/ungive/mediaremote-adapter), which reads it through `/usr/bin/perl`,
 and streams now-playing changes as JSON.
 
-## Releasing (maintainer)
+## Releasing
 
-```sh
-./release.sh 1.0.1
-```
-
-Yig'adi, zip va DMG qiladi, `site/appcast.xml` ni imzolaydi, push qiladi, GitHub Release yaratadi va saytni Cloudflare'ga deploy qiladi.
-Foydalanuvchilardagi NowBar yangilanishni fonda o'zi o'rnatadi.
-
-Yangilanishlar Keychain'dagi Sparkle EdDSA kaliti bilan imzolanadi (`nowbar` account).
-Kalitni yo'qotmang: zaxira uchun `vendor/sparkle/bin/generate_keys --account nowbar -x nowbar-private.key`
-va faylni xavfsiz joyda saqlang (repo'ga qo'shmang). Kalitsiz eski foydalanuvchilarga yangilanish yuborib bo'lmaydi.
-
-Statistika: `./scripts/stats.sh` - versiyalar bo'yicha yuklab olishlar (DMG = yangi o'rnatish, zip = yangilanish)
-va [nowbar-feedback](https://github.com/khabibkhanov/nowbar-feedback) dagi ochiq fikrlar. Ilovaning o'zi hech qanday ma'lumot yubormaydi.
+Maintainer notes: [RELEASING.md](RELEASING.md).
 
 ## Contributing
 
