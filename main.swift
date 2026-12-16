@@ -1,0 +1,779 @@
+import AppKit
+import Combine
+import ServiceManagement
+import SwiftUI
+
+// MARK: - Model
+
+struct Track: Equatable {
+    var title = ""
+    var artist = ""
+    var duration = 0.0
+    var isPlaying = false
+    var bundleID = ""
+}
+
+/// Tizimdagi istalgan pleyerning "Now Playing" ma'lumoti (Spotify, Yandex Music, YouTube, Apple Music...).
+/// macOS 15.4+ da MediaRemote faqat Apple ilovalariga ochiq, shuning uchun mediaremote-adapter
+/// /usr/bin/perl orqali ishga tushiriladi va JSON stream o'qiladi.
+final class Player: ObservableObject {
+    static let green = Color(red: 30 / 255, green: 215 / 255, blue: 96 / 255)
+    private static let albumColorKey = "useAlbumColor"
+    private static let perl = URL(fileURLWithPath: "/usr/bin/perl")
+    private static let script = Bundle.main.path(forResource: "mediaremote-adapter", ofType: "pl") ?? ""
+    private static let framework = (Bundle.main.privateFrameworksPath ?? "") + "/MediaRemoteAdapter.framework"
+
+    @Published private(set) var track = Track()
+    @Published private(set) var artwork: NSImage?
+    @Published private(set) var accent = Color.white
+
+    private var albumAccent = Color.white
+    private var info: [String: Any] = [:]
+    private var stream: Process?
+    private var buffer = Data()
+    private var failures = 0
+    private var elapsed = 0.0
+    private var elapsedAt = Date()
+    private let isoFormatter = ISO8601DateFormatter()
+
+    var useAlbumColor: Bool {
+        get { UserDefaults.standard.object(forKey: Self.albumColorKey) as? Bool ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: Self.albumColorKey); applyAccent() }
+    }
+
+    init() { applyAccent() }
+
+    // MARK: Stream
+
+    func start() {
+        buffer.removeAll() // oldingi (yiqilgan) jarayondan qolgan chala qator yangisiga aralashmasin
+        let process = Process()
+        process.executableURL = Self.perl
+        process.arguments = [Self.script, Self.framework, "stream", "--debounce=60"]
+        process.standardError = FileHandle.nullDevice
+        let pipe = Pipe()
+        process.standardOutput = pipe
+        pipe.fileHandleForReading.readabilityHandler = { [weak self] handle in
+            let data = handle.availableData
+            guard !data.isEmpty else { handle.readabilityHandler = nil; return }
+            DispatchQueue.main.async { self?.consume(data) }
+        }
+        // Adapter yiqilsa qayta ishga tushadi. Tez-tez yiqilsa kutish 2 -> 4 -> ... -> 60 soniyagacha oshadi,
+        // shunda adapter butunlay ishlamay qolsa ham CPU'ni band qilmaydi.
+        let startedAt = Date()
+        process.terminationHandler = { [weak self] _ in
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.failures = Date().timeIntervalSince(startedAt) < 10 ? self.failures + 1 : 0
+                let delay = min(60, pow(2, Double(max(1, self.failures))))
+                DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in self?.start() }
+            }
+        }
+        do {
+            try process.run()
+            stream = process
+        } catch {
+            NSLog("NowBar: adapter ishga tushmadi: \(error)")
+        }
+    }
+
+    func stop() {
+        stream?.terminationHandler = nil
+        stream?.terminate()
+    }
+
+    private func consume(_ data: Data) {
+        buffer.append(data)
+        while let newline = buffer.firstIndex(of: 0x0A) {
+            let line = Data(buffer[buffer.startIndex..<newline])
+            buffer = Data(buffer[buffer.index(after: newline)...])
+            guard let object = try? JSONSerialization.jsonObject(with: line) as? [String: Any],
+                  let payload = object["payload"] as? [String: Any] else { continue }
+
+            if object["diff"] as? Bool == true {
+                for (key, value) in payload {
+                    if value is NSNull { info.removeValue(forKey: key) } else { info[key] = value }
+                }
+            } else {
+                info = payload
+            }
+            apply(changed: Set(payload.keys))
+        }
+    }
+
+    private func apply(changed: Set<String>) {
+        let new = Track(
+            title: info["title"] as? String ?? "",
+            artist: info["artist"] as? String ?? "",
+            duration: info["duration"] as? Double ?? 0,
+            isPlaying: info["playing"] as? Bool ?? false,
+            bundleID: info["parentApplicationBundleIdentifier"] as? String ?? info["bundleIdentifier"] as? String ?? ""
+        )
+
+        if !changed.isDisjoint(with: ["elapsedTime", "timestamp", "playing", "playbackRate"]) {
+            elapsed = info["elapsedTime"] as? Double ?? 0
+            elapsedAt = (info["timestamp"] as? String).flatMap(isoFormatter.date(from:)) ?? Date()
+        }
+        if new != track { track = new }
+        if changed.contains("artworkData") || changed.contains("bundleIdentifier") { updateArtwork() }
+    }
+
+    /// So'nggi ma'lum pozitsiyadan hozirgi vaqtgacha hisoblaydi, shunda progress silliq yuradi.
+    func position(at date: Date) -> Double {
+        let running = track.isPlaying ? date.timeIntervalSince(elapsedAt) : 0
+        return min(max(track.duration, 0), elapsed + max(0, running))
+    }
+
+    // MARK: Artwork & color
+
+    private func updateArtwork() {
+        let image = (info["artworkData"] as? String)
+            .flatMap { Data(base64Encoded: $0, options: .ignoreUnknownCharacters) }
+            .flatMap(NSImage.init(data:))
+            ?? appIcon
+        artwork = image
+        albumAccent = image?.accentColor ?? .white
+        applyAccent()
+    }
+
+    private var appURL: URL? {
+        track.bundleID.isEmpty ? nil : NSWorkspace.shared.urlForApplication(withBundleIdentifier: track.bundleID)
+    }
+
+    private var appIcon: NSImage? { appURL.map { NSWorkspace.shared.icon(forFile: $0.path) } }
+
+    private func applyAccent() {
+        accent = useAlbumColor ? albumAccent : Self.green
+    }
+
+    // MARK: Commands
+
+    private func run(_ args: [String]) {
+        let process = Process()
+        process.executableURL = Self.perl
+        process.arguments = [Self.script, Self.framework] + args
+        process.standardOutput = FileHandle.nullDevice
+        process.standardError = FileHandle.nullDevice
+        try? process.run()
+    }
+
+    // MediaRemote buyruq raqamlari: 2 TogglePlayPause, 4 NextTrack, 5 PreviousTrack.
+    func togglePlay() { run(["send", "2"]) }
+    func next() { run(["send", "4"]) }
+    func previous() { run(["send", "5"]) }
+
+    func seek(to seconds: Double) {
+        run(["seek", String(Int(seconds * 1_000_000))])
+        elapsed = seconds
+        elapsedAt = Date()
+        objectWillChange.send()
+    }
+
+    func openApp() {
+        guard let url = appURL else { return }
+        NSWorkspace.shared.openApplication(at: url, configuration: .init())
+    }
+}
+
+extension NSImage {
+    /// Muqovadagi eng jonli rang (to'yinganlik x yorqinlik bo'yicha), qora fonda ko'rinadigan qilib.
+    /// Muqova kulrang/oq-qora bo'lsa, oq qaytadi.
+    var accentColor: Color? {
+        guard let cg = cgImage(forProposedRect: nil, context: nil, hints: nil) else { return nil }
+        let side = 12
+        var px = [UInt8](repeating: 0, count: side * side * 4)
+        let drawn: Bool = px.withUnsafeMutableBytes { buf in
+            guard let ctx = CGContext(data: buf.baseAddress, width: side, height: side, bitsPerComponent: 8,
+                                      bytesPerRow: side * 4, space: CGColorSpaceCreateDeviceRGB(),
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return false }
+            ctx.interpolationQuality = .medium
+            ctx.draw(cg, in: CGRect(x: 0, y: 0, width: side, height: side))
+            return true
+        }
+        guard drawn else { return nil }
+
+        var best: (h: CGFloat, s: CGFloat, score: CGFloat) = (0, 0, -1)
+        for i in stride(from: 0, to: px.count, by: 4) {
+            let c = NSColor(red: CGFloat(px[i]) / 255, green: CGFloat(px[i + 1]) / 255,
+                            blue: CGFloat(px[i + 2]) / 255, alpha: 1)
+            var h: CGFloat = 0, s: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+            c.getHue(&h, saturation: &s, brightness: &b, alpha: &a)
+            let score = s * b
+            if b > 0.25, score > best.score { best = (h, s, score) }
+        }
+        guard best.score > 0.12 else { return .white }
+        return Color(nsColor: NSColor(hue: best.h, saturation: min(max(best.s, 0.5), 0.85),
+                                      brightness: 0.95, alpha: 1))
+    }
+}
+
+// MARK: - Island state & layout
+
+final class Island: ObservableObject {
+    static let ear: CGFloat = 6
+    /// Yopiq holatda notch cheti bilan muqova/ekvalayzer orasidagi masofa.
+    static let notchGap: CGFloat = 5
+    static let coverSmall: CGFloat = 18
+    /// Yon qism = notch'gacha masofa + muqova + tashqi chet.
+    static let wing: CGFloat = notchGap + coverSmall + 4
+    static let expandedWidth: CGFloat = 400
+    static let expandedBody: CGFloat = 122
+    /// Kengaygan holatdagi chap/o'ng ichki chekinish.
+    static let pad: CGFloat = ear + 18
+    static let coverBig: CGFloat = 56
+    static let eqWidth: CGFloat = 19.5
+    static let eqSmallScale: CGFloat = 0.8
+
+    @Published var expanded = false
+    @Published var visible = false
+    @Published var notch = CGSize(width: 190, height: 32)
+
+    var collapsedSize: CGSize {
+        CGSize(width: notch.width + 2 * (Self.wing + Self.ear), height: notch.height)
+    }
+
+    var expandedSize: CGSize {
+        CGSize(width: Self.expandedWidth, height: notch.height + Self.expandedBody)
+    }
+
+    var currentSize: CGSize { expanded ? expandedSize : collapsedSize }
+
+    /// Muqova va nom qatorining markazi (kengaygan holat).
+    var rowCenterY: CGFloat { notch.height + 2 + Self.coverBig / 2 }
+
+    /// Notch (kamera) chetlari island koordinatalarida (yopiq holat).
+    var notchLeftX: CGFloat { Self.ear + Self.wing }
+    var notchRightX: CGFloat { collapsedSize.width - Self.ear - Self.wing }
+}
+
+// MARK: - Shapes and small views
+
+/// Yuqorisi ekran chetiga yopishgan, tepa burchaklari ichkariga egilgan notch shakli.
+struct NotchShape: Shape {
+    var ear: CGFloat
+    var bottom: CGFloat
+
+    var animatableData: AnimatablePair<CGFloat, CGFloat> {
+        get { AnimatablePair(ear, bottom) }
+        set { ear = newValue.first; bottom = newValue.second }
+    }
+
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        p.move(to: CGPoint(x: r.minX, y: r.minY))
+        p.addQuadCurve(to: CGPoint(x: r.minX + ear, y: r.minY + ear), control: CGPoint(x: r.minX + ear, y: r.minY))
+        p.addLine(to: CGPoint(x: r.minX + ear, y: r.maxY - bottom))
+        p.addQuadCurve(to: CGPoint(x: r.minX + ear + bottom, y: r.maxY), control: CGPoint(x: r.minX + ear, y: r.maxY))
+        p.addLine(to: CGPoint(x: r.maxX - ear - bottom, y: r.maxY))
+        p.addQuadCurve(to: CGPoint(x: r.maxX - ear, y: r.maxY - bottom), control: CGPoint(x: r.maxX - ear, y: r.maxY))
+        p.addLine(to: CGPoint(x: r.maxX - ear, y: r.minY + ear))
+        p.addQuadCurve(to: CGPoint(x: r.maxX, y: r.minY), control: CGPoint(x: r.maxX - ear, y: r.minY))
+        p.closeSubpath()
+        return p
+    }
+}
+
+/// Ekvalayzer Core Animation'da: animatsiyani render server bajaradi, ilova CPU'si deyarli sarflanmaydi.
+/// (SwiftUI TimelineView bilan doimiy ~8% CPU ketardi.)
+struct Equalizer: NSViewRepresentable {
+    var playing: Bool
+    var color: Color
+    var height: CGFloat
+
+    func makeNSView(context: Context) -> EqualizerView { EqualizerView() }
+
+    func updateNSView(_ view: EqualizerView, context: Context) {
+        view.update(playing: playing, color: NSColor(color))
+    }
+}
+
+final class EqualizerView: NSView {
+    private static let barWidth: CGFloat = 3
+    private static let spacing: CGFloat = 2.5
+    private static let durations: [CFTimeInterval] = [0.42, 0.58, 0.36, 0.5]
+    private static let idleScale: CGFloat = 0.18
+
+    private var bars: [CAGradientLayer] = []
+    private var playing: Bool?
+
+    init() {
+        super.init(frame: .zero)
+        wantsLayer = true
+        for _ in Self.durations.indices {
+            let bar = CAGradientLayer()
+            bar.cornerRadius = Self.barWidth / 2
+            // macOS'da layer koordinatasi pastdan yuqoriga: to'liq rang tepada bo'lishi uchun.
+            bar.startPoint = CGPoint(x: 0.5, y: 1)
+            bar.endPoint = CGPoint(x: 0.5, y: 0)
+            bar.transform = CATransform3DMakeScale(1, Self.idleScale, 1)
+            layer?.addSublayer(bar)
+            bars.append(bar)
+        }
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func layout() {
+        super.layout()
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        for (i, bar) in bars.enumerated() {
+            // transform ni vaqtincha olib, haqiqiy o'lchamni qo'yamiz; markaz atrofida masshtablanadi.
+            let transform = bar.transform
+            bar.transform = CATransform3DIdentity
+            bar.frame = CGRect(x: CGFloat(i) * (Self.barWidth + Self.spacing), y: 0,
+                               width: Self.barWidth, height: bounds.height)
+            bar.transform = transform
+        }
+        CATransaction.commit()
+    }
+
+    func update(playing: Bool, color: NSColor) {
+        let colors = [color.cgColor, color.withAlphaComponent(0.55).cgColor]
+        for bar in bars where bar.colors as? [CGColor] != colors { bar.colors = colors }
+
+        guard playing != self.playing else { return }
+        self.playing = playing
+        for (i, bar) in bars.enumerated() {
+            bar.removeAnimation(forKey: "eq")
+            guard playing else {
+                bar.transform = CATransform3DMakeScale(1, Self.idleScale, 1)
+                continue
+            }
+            let anim = CABasicAnimation(keyPath: "transform.scale.y")
+            anim.fromValue = 0.3
+            anim.toValue = 1.0
+            anim.duration = Self.durations[i]
+            anim.autoreverses = true
+            anim.repeatCount = .infinity
+            anim.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+            anim.timeOffset = Double(i) * 0.17
+            bar.add(anim, forKey: "eq")
+        }
+    }
+}
+
+struct Cover: View {
+    var image: NSImage?
+    var radius: CGFloat
+
+    var body: some View {
+        Group {
+            if let image {
+                // Color.clear berilgan freymni saqlaydi; 16:9 video rasmlari kvadratga qirqiladi.
+                Color.clear.overlay(Image(nsImage: image).resizable().aspectRatio(contentMode: .fill))
+            } else {
+                ZStack {
+                    Color.white.opacity(0.12)
+                    Image(systemName: "music.note").foregroundStyle(.white.opacity(0.6))
+                }
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+    }
+}
+
+struct PressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.85 : 1)
+            .animation(.spring(response: 0.25, dampingFraction: 0.6), value: configuration.isPressed)
+    }
+}
+
+struct ProgressBar: View {
+    var fraction: Double
+    var color: Color
+    var seek: (Double) -> Void
+    @State private var hovering = false
+
+    var body: some View {
+        GeometryReader { g in
+            ZStack(alignment: .leading) {
+                Capsule().fill(.white.opacity(0.18))
+                Capsule()
+                    .fill(LinearGradient(colors: [color.opacity(0.55), color], startPoint: .leading, endPoint: .trailing))
+                    .frame(width: max(0, g.size.width * fraction))
+                    .shadow(color: color.opacity(0.6), radius: hovering ? 6 : 3)
+            }
+            .frame(height: hovering ? 7 : 4)
+            .frame(maxHeight: .infinity)
+            .contentShape(Rectangle())
+            .onTapGesture(coordinateSpace: .local) { loc in seek(min(max(loc.x / g.size.width, 0), 1)) }
+        }
+        .frame(height: 12)
+        .onHover { h in withAnimation(.easeOut(duration: 0.15)) { hovering = h } }
+    }
+}
+
+// MARK: - Island view
+
+struct IslandView: View {
+    @ObservedObject var player: Player
+    @ObservedObject var island: Island
+
+    private static let morph = Animation.spring(response: 0.42, dampingFraction: 0.82)
+    // Matn shakl kattalashgach chiqadi, yig'ilishda esa darhol yo'qoladi: harflar shakldan tashqarida qolmaydi.
+    private static let contentTransition = AnyTransition.asymmetric(
+        insertion: .opacity.combined(with: .offset(y: -6)).animation(.easeOut(duration: 0.22).delay(0.14)),
+        removal: .opacity.animation(.easeIn(duration: 0.08))
+    )
+
+    var body: some View {
+        let size = island.currentSize
+        let shape = NotchShape(ear: Island.ear, bottom: island.expanded ? 32 : 12)
+
+        ZStack(alignment: .topLeading) {
+            shape
+                .fill(.black)
+                .overlay(background.clipShape(shape).opacity(island.expanded ? 1 : 0))
+                .overlay(shape.stroke(.white.opacity(island.expanded ? 0.08 : 0), lineWidth: 1))
+                .shadow(color: .black.opacity(island.expanded ? 0.5 : 0), radius: 18, y: 10)
+
+            ZStack(alignment: .topLeading) {
+                if island.expanded {
+                    expandedContent.transition(Self.contentTransition)
+                }
+                cover(in: size)
+                equalizer(in: size)
+            }
+            .frame(width: size.width, height: size.height, alignment: .topLeading)
+            .clipShape(shape)
+        }
+        .frame(width: size.width, height: size.height)
+        .opacity(island.visible ? 1 : 0)
+        .scaleEffect(island.visible ? 1 : 0.6, anchor: .top)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .animation(Self.morph, value: island.expanded)
+        .animation(.spring(response: 0.4, dampingFraction: 0.8), value: island.visible)
+        .animation(.easeInOut(duration: 0.4), value: player.accent)
+    }
+
+    // Muqova ikkala holatda ham bitta element: joyi va o'lchami animatsiya bilan o'zgaradi.
+    private func cover(in size: CGSize) -> some View {
+        let big = island.expanded
+        let side = big ? Island.coverBig : Island.coverSmall
+        let center = big
+            ? CGPoint(x: Island.pad + Island.coverBig / 2, y: island.rowCenterY)
+            : CGPoint(x: island.notchLeftX - Island.notchGap - Island.coverSmall / 2, y: island.notch.height / 2)
+        return Cover(image: player.artwork, radius: big ? 12 : 5)
+            .frame(width: side, height: side)
+            .shadow(color: player.accent.opacity(big ? 0.4 : 0), radius: 10)
+            .position(center)
+            .onTapGesture { player.openApp() }
+    }
+
+    private func equalizer(in size: CGSize) -> some View {
+        let big = island.expanded
+        let scale: CGFloat = big ? 1 : Island.eqSmallScale
+        let center = big
+            ? CGPoint(x: size.width - Island.pad - Island.eqWidth / 2, y: island.rowCenterY)
+            : CGPoint(x: island.notchRightX + Island.notchGap + Island.eqWidth * scale / 2, y: island.notch.height / 2)
+        return Equalizer(playing: player.track.isPlaying, color: player.accent, height: 20)
+            .frame(width: Island.eqWidth, height: 20)
+            .scaleEffect(scale)
+            .position(center)
+    }
+
+    /// Kengaygan holat foni: xiralashtirilgan muqova (Apple Music uslubi) yoki yashil nur.
+    /// Tepasi qora qoladi, shunda notch bilan qo'shilib ketadi.
+    private var background: some View {
+        ZStack {
+            if player.useAlbumColor, let image = player.artwork {
+                // Color.clear o'lchamni island bilan cheklaydi: aks holda "fill" rasm freymni kattalashtirib yuboradi.
+                Color.clear.overlay(
+                    Image(nsImage: image)
+                        .resizable()
+                        .aspectRatio(contentMode: .fill)
+                        .scaleEffect(1.5)
+                        .blur(radius: 38)
+                        .saturation(1.5)
+                )
+                .clipped()
+            } else {
+                RadialGradient(colors: [player.accent.opacity(0.5), .clear],
+                               center: .bottomLeading, startRadius: 10, endRadius: 380)
+            }
+            // Notch balandligigacha to'liq qora: kamera atrofida rang ko'rinmasligi uchun.
+            let notchEnd = island.notch.height / island.expandedSize.height
+            LinearGradient(stops: [.init(color: .black, location: 0),
+                                   .init(color: .black, location: notchEnd),
+                                   .init(color: .black.opacity(0.55), location: notchEnd + 0.22),
+                                   .init(color: .black.opacity(0.3), location: 1)],
+                           startPoint: .top, endPoint: .bottom)
+        }
+    }
+
+    private var expandedContent: some View {
+        let t = player.track
+        return VStack(spacing: 10) {
+            Color.clear.frame(height: island.notch.height - 8)
+
+            HStack(spacing: 12) {
+                // Muqova va ekvalayzer alohida chiziladi, bu yerda faqat joy band qilinadi.
+                Color.clear.frame(width: Island.coverBig, height: Island.coverBig)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(t.title)
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(.white)
+                    Text(t.artist)
+                        .font(.system(size: 12))
+                        .foregroundStyle(.white.opacity(0.6))
+                }
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Color.clear.frame(width: Island.eqWidth, height: 20)
+            }
+
+            TimelineView(.periodic(from: .now, by: 0.25)) { ctx in
+                let pos = player.position(at: ctx.date)
+                let dur = max(t.duration, 1)
+                HStack(spacing: 8) {
+                    Text(time(pos))
+                    ProgressBar(fraction: pos / dur, color: player.accent) { f in player.seek(to: f * dur) }
+                    Text("-" + time(dur - pos))
+                }
+                .font(.system(size: 10, weight: .medium).monospacedDigit())
+                .foregroundStyle(.white.opacity(0.55))
+                // Jonli efirda (radio, YouTube live) davomiylik 0 bo'ladi: progress ma'nosiz, yashiriladi.
+                .opacity(t.duration > 0 ? 1 : 0)
+            }
+
+            HStack(spacing: 34) {
+                control("backward.fill", 17) { player.previous() }
+                control(t.isPlaying ? "pause.fill" : "play.fill", 24) { player.togglePlay() }
+                control("forward.fill", 17) { player.next() }
+            }
+        }
+        .padding(.horizontal, Island.pad)
+        .padding(.bottom, 12)
+        .frame(width: island.expandedSize.width)
+    }
+
+    private func control(_ symbol: String, _ size: CGFloat, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: size))
+                .foregroundStyle(.white)
+                .contentTransition(.symbolEffect(.replace))
+                .frame(width: 32, height: 28)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(PressStyle())
+    }
+
+    private func time(_ s: Double) -> String {
+        let v = Int(max(0, s))
+        return String(format: "%d:%02d", v / 60, v % 60)
+    }
+}
+
+final class HostingView<Content: View>: NSHostingView<Content> {
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+}
+
+// MARK: - Menu helper
+
+final class ActionItem: NSMenuItem {
+    private let handler: () -> Void
+
+    init(_ title: String, key: String = "", _ handler: @escaping () -> Void) {
+        self.handler = handler
+        super.init(title: title, action: #selector(fire), keyEquivalent: key)
+        target = self
+    }
+
+    required init(coder: NSCoder) { fatalError() }
+
+    @objc private func fire() { handler() }
+}
+
+// MARK: - App
+
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+    private static let enabledKey = "islandEnabled"
+    private static let loginConfiguredKey = "loginItemConfigured"
+    private static let peekDuration: TimeInterval = 3
+
+    private let player = Player()
+    private let island = Island()
+    private var statusItem: NSStatusItem!
+    private var panel: NSPanel!
+    private var screenFrame = NSRect.zero
+    private var hovering = false
+    private var peek: DispatchWorkItem?
+    private var lastTitle = ""
+    private var mouseTimer: Timer?
+    private var subscriptions = Set<AnyCancellable>()
+
+    private var enabled: Bool {
+        get { UserDefaults.standard.bool(forKey: Self.enabledKey) }
+        set { UserDefaults.standard.set(newValue, forKey: Self.enabledKey); updateVisibility() }
+    }
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        UserDefaults.standard.register(defaults: [Self.enabledKey: true])
+
+        // Birinchi ishga tushishda o'zini login item qilib qo'yadi: built-in kabi doim fonda turadi.
+        // Keyin foydalanuvchi menyudan o'chirsa, qayta yoqmaydi.
+        if !UserDefaults.standard.bool(forKey: Self.loginConfiguredKey) {
+            try? SMAppService.mainApp.register()
+            UserDefaults.standard.set(true, forKey: Self.loginConfiguredKey)
+        }
+
+        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        statusItem.button?.image = NSImage(systemSymbolName: "music.note", accessibilityDescription: "NowBar")
+        let menu = NSMenu()
+        menu.delegate = self
+        statusItem.menu = menu
+
+        buildPanel()
+        layoutPanel()
+
+        player.$track
+            .receive(on: RunLoop.main)
+            .sink { [weak self] in self?.trackChanged($0) }
+            .store(in: &subscriptions)
+
+        NotificationCenter.default.addObserver(
+            forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
+        ) { [weak self] _ in self?.layoutPanel() }
+
+        player.start()
+        mouseTimer = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { [weak self] _ in self?.trackMouse() }
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        player.stop()
+    }
+
+    // MARK: Panel
+
+    private func buildPanel() {
+        panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel],
+                        backing: .buffered, defer: false)
+        panel.level = NSWindow.Level(rawValue: NSWindow.Level.mainMenu.rawValue + 3)
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
+        panel.hidesOnDeactivate = false
+        panel.backgroundColor = .clear
+        panel.isOpaque = false
+        panel.hasShadow = false
+        panel.ignoresMouseEvents = true
+
+        let host = HostingView(rootView: IslandView(player: player, island: island))
+        host.sizingOptions = []
+        panel.contentView = host
+        panel.orderFrontRegardless()
+    }
+
+    /// Notch bor ekranni afzal ko'radi, yo'q bo'lsa asosiy ekran.
+    private func layoutPanel() {
+        guard let screen = NSScreen.screens.first(where: { $0.safeAreaInsets.top > 0 }) ?? NSScreen.main else { return }
+        screenFrame = screen.frame
+
+        if screen.safeAreaInsets.top > 0,
+           let left = screen.auxiliaryTopLeftArea, let right = screen.auxiliaryTopRightArea {
+            island.notch = CGSize(width: screen.frame.width - left.width - right.width,
+                                  height: screen.safeAreaInsets.top)
+        } else {
+            island.notch = CGSize(width: 180, height: NSStatusBar.system.thickness)
+        }
+
+        // Panel eng katta holatdan biroz kattaroq: soya kesilmasligi uchun.
+        let size = NSSize(width: island.expandedSize.width + 80, height: island.expandedSize.height + 50)
+        panel.setFrame(NSRect(x: screenFrame.midX - size.width / 2, y: screenFrame.maxY - size.height,
+                              width: size.width, height: size.height), display: true)
+    }
+
+    // MARK: State
+
+    private func trackChanged(_ t: Track) {
+        updateVisibility(hasTrack: !t.title.isEmpty)
+        defer { lastTitle = t.title }
+        guard !t.title.isEmpty, !lastTitle.isEmpty, t.title != lastTitle, !hovering else { return }
+
+        setExpanded(true)
+        peek?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            guard let self, !self.hovering else { return }
+            self.setExpanded(false)
+        }
+        peek = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.peekDuration, execute: work)
+    }
+
+    private func updateVisibility(hasTrack: Bool? = nil) {
+        let visible = enabled && (hasTrack ?? !player.track.title.isEmpty)
+        if island.visible != visible { island.visible = visible }
+        if !visible { setExpanded(false) }
+    }
+
+    private func setExpanded(_ value: Bool) {
+        if island.expanded != value { island.expanded = value }
+        panel.ignoresMouseEvents = !value
+    }
+
+    private func trackMouse() {
+        guard island.visible else { hovering = false; return }
+        let size = island.currentSize
+        var rect = NSRect(x: screenFrame.midX - size.width / 2, y: screenFrame.maxY - size.height,
+                          width: size.width, height: size.height + 1)
+        if island.expanded { rect = rect.insetBy(dx: -6, dy: -6) }
+
+        let inside = rect.contains(NSEvent.mouseLocation)
+        guard inside != hovering else { return }
+        hovering = inside
+        peek?.cancel()
+        setExpanded(inside)
+    }
+
+    // MARK: Menu
+
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        menu.removeAllItems()
+
+        let toggle = ActionItem("Island'ni ko'rsatish") { [weak self] in
+            guard let self else { return }
+            self.enabled.toggle()
+        }
+        toggle.state = enabled ? .on : .off
+        menu.addItem(toggle)
+
+        let colorMenu = NSMenu()
+        let album = ActionItem("Albomga mos") { [player] in player.useAlbumColor = true }
+        album.state = player.useAlbumColor ? .on : .off
+        let green = ActionItem("Yashil") { [player] in player.useAlbumColor = false }
+        green.state = player.useAlbumColor ? .off : .on
+        colorMenu.addItem(album)
+        colorMenu.addItem(green)
+        let colorItem = NSMenuItem(title: "Rang", action: nil, keyEquivalent: "")
+        colorItem.submenu = colorMenu
+        menu.addItem(colorItem)
+
+        let login = ActionItem("Kompyuter yonganda ishga tushsin") { Self.toggleLoginItem() }
+        login.state = SMAppService.mainApp.status == .enabled ? .on : .off
+        menu.addItem(login)
+
+        if !player.track.bundleID.isEmpty {
+            menu.addItem(ActionItem("Pleyerni ochish") { [player] in player.openApp() })
+        }
+        menu.addItem(.separator())
+        menu.addItem(ActionItem("Chiqish", key: "q") { NSApp.terminate(nil) })
+    }
+
+    private static func toggleLoginItem() {
+        let service = SMAppService.mainApp
+        try? service.status == .enabled ? service.unregister() : service.register()
+    }
+}
+
+@main
+enum Main {
+    static func main() {
+        let app = NSApplication.shared
+        let delegate = AppDelegate()
+        app.delegate = delegate
+        app.setActivationPolicy(.accessory)
+        app.run()
+    }
+}

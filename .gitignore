@@ -1,0 +1,5 @@
+build/
+shots/
+.DS_Store
+# scripts/setup.sh qayta yaratadi
+vendor/
