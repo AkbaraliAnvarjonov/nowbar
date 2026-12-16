@@ -11,22 +11,12 @@ final class WelcomeController {
 
     func show() {
         if window == nil {
-            let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 460, height: 600),
-                                  styleMask: [.titled, .closable, .fullSizeContentView],
-                                  backing: .buffered, defer: false)
-            window.titlebarAppearsTransparent = true
-            window.titleVisibility = .hidden
-            window.isMovableByWindowBackground = true
-            window.isReleasedWhenClosed = false
-            window.appearance = NSAppearance(named: .darkAqua)
-            window.backgroundColor = NSColor(white: 0.08, alpha: 1)
-            window.contentView = NSHostingView(rootView: WelcomeView { [weak window] in window?.close() })
-            window.center()
-            self.window = window
+            window = AppWindow.make(width: 460) { [weak self] in self?.window?.close() } content: { close in
+                WelcomeView(onDone: close)
+            }
         }
         UserDefaults.standard.set(true, forKey: Self.shownKey)
-        NSApp.activate(ignoringOtherApps: true)
-        window?.makeKeyAndOrderFront(nil)
+        if let window { AppWindow.present(window) }
     }
 }
 

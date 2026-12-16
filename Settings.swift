@@ -52,10 +52,11 @@ struct IslandSettings: View {
             Color.clear.frame(height: 12)
 
             HStack(spacing: 8) {
-                IslandPill(title: "Yangilanish", symbol: "arrow.triangle.2.circlepath") { island.checkForUpdates() }
-                IslandPill(title: "Qo'llanma", symbol: "questionmark.circle") { island.showGuide() }
+                IslandPill(title: "Fikr bildirish", symbol: "bubble.left.fill") { island.showFeedback() }
+                IslandPill(title: "Yangilash", symbol: "arrow.triangle.2.circlepath") { island.checkForUpdates() }
                 Spacer()
-                IslandPill(title: "Chiqish", symbol: "power") { NSApp.terminate(nil) }
+                IslandIconButton(symbol: "questionmark", help: "Qo'llanma") { island.showGuide() }
+                IslandIconButton(symbol: "power", help: "Chiqish") { NSApp.terminate(nil) }
             }
             .frame(height: Island.control)
 

@@ -113,6 +113,11 @@ final class Player: ObservableObject {
         stream?.terminate()
     }
 
+    /// Fikr bildirishdagi texnik ma'lumot uchun.
+    var adapterStatus: String {
+        stream?.isRunning == true ? "ishlayapti" : "ishlamayapti (\(failures) marta yiqildi)"
+    }
+
     private func consume(_ data: Data) {
         buffer.append(data)
         while let newline = buffer.firstIndex(of: 0x0A) {
@@ -340,6 +345,7 @@ final class Island: ObservableObject {
     /// Sozlamalar sahifasidagi amallar (AppDelegate ulaydi).
     var checkForUpdates: () -> Void = {}
     var showGuide: () -> Void = {}
+    var showFeedback: () -> Void = {}
 
     var collapsedSize: CGSize {
         CGSize(width: notch.width + 2 * (Self.wing + Self.ear), height: notch.height)
@@ -810,6 +816,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var peek: DispatchWorkItem?
     private var hideWork: DispatchWorkItem?
     private let welcome = WelcomeController()
+    private lazy var feedback = FeedbackController(player: player)
     private var lastTitle = ""
     private var mouseTimer: Timer?
     private var subscriptions = Set<AnyCancellable>()
@@ -829,6 +836,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self?.updater.checkForUpdates(nil)
         }
         island.showGuide = { [weak self] in self?.welcome.show() }
+        island.showFeedback = { [weak self] in self?.feedback.show() }
 
         buildPanel()
         layoutPanel()
