@@ -83,10 +83,38 @@ async function feedback(request, env) {
   return json(201, { ok: true });
 }
 
+// Vercel davrida (v1.5.0 gacha) DMG sayt orqali tarqatilgan: /yuklab sahifasi ochilishlari (Vercel Web Analytics).
+const LEGACY_INSTALLS = 3;
+
+// GET /api/badge - README'dagi "o'rnatishlar" badge'i (shields.io endpoint formati).
+// Jami = eski Vercel yuklab olishlari + GitHub Releases'dagi barcha DMG yuklab olishlari. 1 soat keshlanadi.
+async function badge(request, ctx) {
+  const cache = caches.default;
+  const cached = await cache.match(request);
+  if (cached) return cached;
+
+  let installs = LEGACY_INSTALLS;
+  const gh = await fetch('https://api.github.com/repos/khabibkhanov/nowbar/releases?per_page=100', {
+    headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'nowbar-badge' },
+  });
+  if (gh.ok) {
+    for (const release of await gh.json()) {
+      for (const asset of release.assets) if (asset.name.endsWith('.dmg')) installs += asset.download_count;
+    }
+  }
+  const res = Response.json(
+    { schemaVersion: 1, label: 'installs', message: String(installs), color: 'brightgreen' },
+    { headers: { 'Cache-Control': 'public, max-age=3600' } },
+  );
+  if (gh.ok) ctx.waitUntil(cache.put(request, res.clone()));
+  return res;
+}
+
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const { pathname } = new URL(request.url);
     if (pathname === '/api/feedback') return feedback(request, env);
+    if (pathname === '/api/badge') return badge(request, ctx);
     return json(404, { error: 'Topilmadi' });
   },
 };
