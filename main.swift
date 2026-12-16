@@ -355,8 +355,10 @@ final class Island: ObservableObject {
     static let rowGap: CGFloat = 12
     static let progressHeight: CGFloat = 12
     static let expandedBody = topGap + coverBig + rowGap + progressHeight + 8 + control + bottomGap
-    // Sozlamalar: sarlavha, 10, rang, 6, avto ishga tushish, 6, avto yangilanish, 10, amallar.
-    static let settingsBody = topGap + control + 10 + control + 6 + control + 6 + control + 10 + control + bottomGap
+    // Sozlamalar: sarlavha, 10, qatorlar (orasi 6), 10, amallar.
+    static let settingsRows: CGFloat = 4
+    static let settingsBody = topGap + control + 10 + settingsRows * control + (settingsRows - 1) * 6
+        + 10 + control + bottomGap
     static let idleTile: CGFloat = 32
     static let idleBody = topGap + idleTile + bottomGap
     static let maxBody = max(expandedBody, settingsBody)
@@ -374,6 +376,11 @@ final class Island: ObservableObject {
     var checkForUpdates: () -> Void = {}
     /// Yangilanish fonda o'zi yuklanib o'rnatilsinmi (Sparkle automaticallyDownloadsUpdates).
     @Published var autoUpdate = true
+    private static let hideInFullScreenKey = "hideInFullScreen"
+    /// To'liq ekrandagi ilova (film, o'yin, taqdimot) ustida island ko'rinmasin.
+    @Published var hideInFullScreen = UserDefaults.standard.object(forKey: hideInFullScreenKey) as? Bool ?? true {
+        didSet { UserDefaults.standard.set(hideInFullScreen, forKey: Self.hideInFullScreenKey) }
+    }
     var showGuide: () -> Void = {}
     var showFeedback: () -> Void = {}
 
@@ -971,7 +978,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel],
                         backing: .buffered, defer: false)
         panel.level = NSWindow.Level(rawValue: NSWindow.Level.mainMenu.rawValue + 3)
-        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
+        island.$hideInFullScreen
+            .sink { [weak self] hide in
+                // To'liq ekran alohida Space: panel unga qo'shilish-qo'shilmasligini macOS'ning o'zi hal qiladi.
+                self?.panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle,
+                                                  hide ? .fullScreenNone : .fullScreenAuxiliary]
+            }
+            .store(in: &subscriptions)
         panel.hidesOnDeactivate = false
         panel.backgroundColor = .clear
         panel.isOpaque = false
