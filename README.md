@@ -23,7 +23,7 @@
 
 - Lives around the notch: album art and a live equalizer when collapsed, full controls when you hover.
 - Works with any app that reports "Now Playing" to macOS.
-- Accent color follows the album art, or a fixed green.
+- Accent color follows the album art, or the player's own color (Spotify green, YouTube red, ...).
 - Starts at login, appears only while something is playing.
 - Updates itself in the background (Sparkle, EdDSA-signed).
 - Sends nothing. The only network traffic is the update check and feedback you choose to send.

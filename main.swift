@@ -19,6 +19,18 @@ struct Track: Equatable {
 /// /usr/bin/perl orqali ishga tushiriladi va JSON stream o'qiladi.
 final class Player: ObservableObject {
     static let green = Color(red: 30 / 255, green: 215 / 255, blue: 96 / 255)
+    private static let youtubeRed = Color(red: 1, green: 0, blue: 51 / 255)
+    /// "Ilova rangi" rejimida taniqli pleyerlarning brend rangi. Ro'yxatda yo'q ilova uchun uning belgisidagi rang olinadi.
+    private static let brandColors: [String: Color] = [
+        "com.spotify.client": green,
+        "com.apple.Music": Color(red: 250 / 255, green: 45 / 255, blue: 72 / 255),
+    ]
+    /// Brauzerlar: YouTube'ning muqovasi 16:9, boshqa saytlarniki odatda kvadrat. Shunga qarab YouTube qizili qo'yiladi.
+    private static let browsers: Set<String> = [
+        "com.apple.Safari", "com.google.Chrome", "com.brave.Browser", "company.thebrowser.Browser",
+        "org.mozilla.firefox", "com.microsoft.edgemac", "com.operasoftware.Opera", "com.vivaldi.Vivaldi",
+        "app.zen-browser.zen", "ru.yandex.desktop.yandex-browser",
+    ]
     private static let albumColorKey = "useAlbumColor"
     private static let perl = URL(fileURLWithPath: "/usr/bin/perl")
     private static let script = Bundle.main.path(forResource: "mediaremote-adapter", ofType: "pl") ?? ""
@@ -31,6 +43,7 @@ final class Player: ObservableObject {
     @Published private(set) var accent = Color.white
 
     private var albumAccent = Color.white
+    private var iconAccents: [String: Color] = [:]
     private var info: [String: Any] = [:]
     private var stream: Process?
     private var buffer = Data()
@@ -214,7 +227,21 @@ final class Player: ObservableObject {
     private var appIcon: NSImage? { appURL.map { NSWorkspace.shared.icon(forFile: $0.path) } }
 
     private func applyAccent() {
-        accent = useAlbumColor ? albumAccent : Self.green
+        accent = useAlbumColor ? albumAccent : appAccent
+    }
+
+    /// Hozirgi pleyer ilovasining rangi: brend rangi, YouTube (brauzerda) yoki ilova belgisidagi jonli rang.
+    /// Belgi kulrang bo'lsa yoki ilova noma'lum bo'lsa, yashil.
+    private var appAccent: Color {
+        let id = track.bundleID
+        if Self.browsers.contains(id), let size = artwork?.size, size.width > size.height * 1.4 { return Self.youtubeRed }
+        if let brand = Self.brandColors[id] { return brand }
+        if id.isEmpty { return Self.green }
+        if let cached = iconAccents[id] { return cached }
+        let fromIcon = appIcon?.accentColor
+        let color = (fromIcon == nil || fromIcon == .white) ? Self.green : fromIcon!
+        iconAccents[id] = color
+        return color
     }
 
     // MARK: Commands

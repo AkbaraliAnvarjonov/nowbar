@@ -32,7 +32,7 @@ struct IslandSettings: View {
             Color.clear.frame(height: 10)
 
             row("Rang") {
-                Segmented(options: ["Albomga mos", "Yashil"], selected: player.useAlbumColor ? 0 : 1,
+                Segmented(options: ["Albomga mos", "Ilova rangi"], selected: player.useAlbumColor ? 0 : 1,
                           accent: player.accent) { player.useAlbumColor = $0 == 0 }
             }
 
