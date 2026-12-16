@@ -25,6 +25,8 @@ nav a:hover { color: var(--text); }
 .btn svg { width: 18px; height: 18px; }
 .btn.small { padding: 9px 16px; font-size: 14px; border-radius: 11px; box-shadow: none; }
 .meta { color: var(--muted); font-size: 13px; }
+.meta a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.meta a:hover { color: var(--text); }
 
 /* Hero */
 .hero { position: relative; text-align: center; padding: 88px 0 40px; }
