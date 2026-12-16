@@ -33,6 +33,7 @@ vendor/sparkle/bin/generate_appcast --account nowbar \
 sed -i '' -E -e "s|<span id=\"version\">[^<]*</span>|<span id=\"version\">$VERSION</span>|" \
     -e "s|\"softwareVersion\": \"[^\"]*\"|\"softwareVersion\": \"$VERSION\"|" site/index.html
 sed -i '' -E "s|<lastmod>[^<]*</lastmod>|<lastmod>$(date +%Y-%m-%d)</lastmod>|" site/sitemap.xml
+python3 scripts/build-i18n.py >/dev/null # ruscha va inglizcha sahifalar (versiya bilan birga)
 
 git add -A
 git -c user.name="Khabibkhanov" -c user.email="hamidulloxon2002@gmail.com" commit -q -m "Release v$VERSION"

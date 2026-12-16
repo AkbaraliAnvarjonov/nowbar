@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NowBar - Free Dynamic Island for Mac: now playing in the notch (Spotify, YouTube, Apple Music)</title>
+<meta name="description" content="Free, open-source Dynamic Island for the MacBook notch. Shows what's playing in Spotify, Apple Music, YouTube, Yandex Music and more, with album colors and playback controls.">
+<link rel="canonical" href="https://nowbar.renth.uz/en/">
+<link rel="alternate" hreflang="uz" href="https://nowbar.renth.uz/">
+<link rel="alternate" hreflang="ru" href="https://nowbar.renth.uz/ru/">
+<link rel="alternate" hreflang="en" href="https://nowbar.renth.uz/en/">
+<link rel="alternate" hreflang="x-default" href="https://nowbar.renth.uz/en/">
+<meta name="theme-color" content="#0b0a12">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="NowBar">
+<meta property="og:locale" content="en_US">
+<meta property="og:url" content="https://nowbar.renth.uz/en/">
+<meta property="og:title" content="NowBar - Dynamic Island for Mac">
+<meta property="og:description" content="What's playing, always in sight - right around the notch.">
+<meta property="og:image" content="https://nowbar.renth.uz/img/og.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="NowBar: a Dynamic Island around the MacBook notch showing the current song">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="NowBar - Dynamic Island for Mac">
+<meta name="twitter:description" content="What's playing, always in sight - around the notch. Free and open source.">
+<meta name="twitter:image" content="https://nowbar.renth.uz/img/og.jpg">
+<link rel="apple-touch-icon" href="/img/icon.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "NowBar",
+  "description": "Dynamic Island for the MacBook notch that shows what's playing. Works with Spotify, Apple Music, Yandex Music, YouTube and more.",
+  "applicationCategory": "MultimediaApplication",
+  "operatingSystem": "macOS 14+",
+  "softwareVersion": "1.6.0",
+  "url": "https://nowbar.renth.uz/en/",
+  "downloadUrl": "https://nowbar.renth.uz/download/NowBar.dmg",
+  "image": "https://nowbar.renth.uz/img/og.jpg",
+  "license": "https://opensource.org/licenses/MIT",
+  "isAccessibleForFree": true,
+  "inLanguage": "en",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+  "author": { "@type": "Person", "name": "Hamidulloxon Habibxonov", "url": "https://github.com/khabibkhanov" },
+  "sameAs": ["https://github.com/khabibkhanov/nowbar"]
+}
+</script>
+<link rel="icon" href="/favicon.png">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <a class="brand" href="/en/"><img src="/img/icon.png" alt="">NowBar</a>
+    <nav><a href="#imkoniyatlar">Features</a><a href="#ornatish">Install</a><a href="#maxfiylik">Privacy</a><span class="langs"><a href="/" hreflang="uz">UZ</a><a href="/ru/" hreflang="ru">RU</a><b>EN</b></span></nav>
+    <a class="btn small" href="/download/NowBar.dmg">Download</a>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="hero">
+    <div class="screen" aria-label="NowBar running on a Mac screen">
+      <div class="menubar">
+        <div class="l"><b>Finder</b><span>File</span><span>Edit</span><span>View</span></div>
+        <div class="r"><span>EN</span><span id="clock">12:00</span></div>
+      </div>
+      <div class="isl" id="isl">
+        <div class="clip">
+          <div class="glow"></div>
+          <div class="body">
+            <div class="meta" id="meta"><b id="t-title"></b><span id="t-artist"></span></div>
+            <div class="prog"><span id="t-pos">0:00</span><div class="bar"><div id="t-bar"></div></div><span id="t-left">-0:00</span></div>
+            <div class="ctrl">
+              <span class="gear"><svg width="13" height="13" viewBox="0 0 24 24"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3h-4l-.3 2.9a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1c.5.4 1.1.7 1.7 1L11 21h4l.3-2.9c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.5L19.4 13ZM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z"/></svg></span>
+              <div class="mid">
+                <svg width="20" height="14" viewBox="0 0 22 16"><path d="M10 1v14L1 8l9-7Zm11 0v14l-9-7 9-7Z"/></svg>
+                <svg width="16" height="19" viewBox="0 0 18 22"><rect x="1" y="1" width="5.5" height="20" rx="1.5"/><rect x="11.5" y="1" width="5.5" height="20" rx="1.5"/></svg>
+                <svg width="20" height="14" viewBox="0 0 22 16"><path d="M12 1v14l9-7-9-7ZM1 1v14l9-7-9-7Z"/></svg>
+              </div>
+              <span style="width:26px"></span>
+            </div>
+          </div>
+          <div class="cover"></div>
+          <div class="eq"><i></i><i></i><i></i><i></i></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="hero-copy">
+      <h1>Your music, <span class="accent">in the notch</span>.</h1>
+      <p class="lead">NowBar is a free Dynamic Island for your Mac. What's playing stays in sight, and the controls are one move away.</p>
+      <div class="cta">
+        <a class="btn" href="/download/NowBar.dmg">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 5-5m-5 5-5-5M5 21h14"/></svg>
+          Download for Mac
+        </a>
+        <span class="meta">Free · Version <span id="version">1.6.0</span> · macOS 14+ · Apple Silicon and Intel</span>
+      </div>
+    </div>
+  </div>
+
+  <section id="imkoniyatlar">
+    <p class="eyebrow">Features</p>
+    <h2>Small, with everything in place</h2>
+    <div class="features">
+      <div class="feature">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
+        <h3>Any player</h3>
+        <p>Spotify, Apple Music, YouTube, Yandex Music - whatever macOS is playing shows up.</p>
+      </div>
+      <div class="feature">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r="1.5"/><circle cx="17.5" cy="10.5" r="1.5"/><circle cx="8.5" cy="7.5" r="1.5"/><circle cx="6.5" cy="12.5" r="1.5"/><path d="M12 2a10 10 0 1 0 0 20c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.3A5.6 5.6 0 0 0 22 10c0-4.4-4.5-8-10-8Z"/></svg></div>
+        <h3>Album colors</h3>
+        <p>The accent follows each song's artwork. Or the player's own color: Spotify green, YouTube red.</p>
+      </div>
+      <div class="feature">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8Z"/></svg></div>
+        <h3>Lightweight</h3>
+        <p>Near 0% CPU in the background. Hidden when nothing plays, starts with your Mac.</p>
+      </div>
+      <div class="feature">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div>
+        <h3>One-move controls</h3>
+        <p>Pause, next, previous, and tap the progress bar to seek.</p>
+      </div>
+      <div class="feature">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></div>
+        <h3>Updates itself</h3>
+        <p>New versions download in the background and install while nothing is playing. Nothing to click.</p>
+      </div>
+      <div class="feature">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></div>
+        <h3>Fits your notch</h3>
+        <p>The notch size of every MacBook is detected automatically. On Macs without a notch it sits in the middle of the menu bar.</p>
+      </div>
+    </div>
+    <div class="apps"><span>Spotify</span><span>Yandex Music</span><span>YouTube</span><span>Apple Music</span><span>VK Музыка</span><span>SoundCloud</span><span>and more</span></div>
+  </section>
+
+  <section id="ornatish">
+    <p class="eyebrow">Install</p>
+    <h2>Ready in a minute</h2>
+    <p class="sub">NowBar isn't from the App Store, so macOS asks for permission once on first launch. No Terminal needed.</p>
+    <div class="steps">
+      <div class="step"><div><h3>Download</h3><p>Open the DMG and drag <b>NowBar</b> into <b>Applications</b>.</p></div></div>
+      <div class="step"><div><h3>Open and allow</h3><p>If macOS warns you: <b>System Settings → Privacy &amp; Security</b> → <b>Open Anyway</b> at the bottom.</p></div></div>
+      <div class="step"><div><h3>Play some music</h3><p>The island appears around the notch. Hover over it to expand.</p></div></div>
+    </div>
+    <p class="sub brew" style="margin-top:22px">With Homebrew: <code>brew install --cask khabibkhanov/tap/nowbar</code></p>
+  </section>
+
+  <section id="maxfiylik">
+    <p class="eyebrow">Privacy</p>
+    <h2>Your music stays with you</h2>
+    <div class="privacy">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg>
+      <p><b>NowBar sends nothing.</b> What you listen to stays on your Mac. The app only goes online to check for updates. The only thing ever sent is feedback you write yourself, optionally with technical details (version, macOS, Mac model) that the form shows you first. NowBar is open source: check it yourself on <a href="https://github.com/khabibkhanov/nowbar">GitHub</a>.</p>
+    </div>
+  </section>
+
+  <div class="final">
+    <h2>Give it a try</h2>
+    <p class="sub">Don't like it? Delete it from Applications, nothing is left behind.</p>
+    <div class="cta"><a class="btn" href="/download/NowBar.dmg">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 5-5m-5 5-5-5M5 21h14"/></svg>
+      Download for Mac</a></div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>NowBar · free and open source</span>
+    <span><a href="https://github.com/khabibkhanov/nowbar">GitHub</a> · <a href="https://github.com/khabibkhanov/nowbar/blob/main/LICENSE">MIT License</a> · Built with: <a href="https://github.com/ungive/mediaremote-adapter">mediaremote-adapter</a>, <a href="https://sparkle-project.org">Sparkle</a></span>
+  </div>
+</footer>
+<script src="/island.js"></script>
+</body>
+</html>

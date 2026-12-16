@@ -156,3 +156,9 @@ footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wr
 .hero-copy { padding-top: 44px; }
 @media (max-width: 520px) { .isl.open { width: 92%; } .screen { height: 250px; } }
 @media (prefers-reduced-motion: reduce) { .isl, .isl * { transition: none !important; animation: none !important; } }
+
+/* Til tanlash (header) va Homebrew qatori */
+.langs { display: inline-flex; gap: 2px; margin-left: 10px; padding: 2px; border-radius: 999px; background: rgba(255,255,255,.06); }
+.langs b, .langs a { font-size: 12px; padding: 3px 8px; border-radius: 999px; }
+.langs b { background: rgba(255,255,255,.12); color: #fff; font-weight: 600; }
+.brew code { font-size: 13px; padding: 3px 8px; border-radius: 6px; background: rgba(255,255,255,.06); user-select: all; }
