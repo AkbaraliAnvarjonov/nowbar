@@ -33,18 +33,18 @@ enum Installer {
 
         NSApp.activate(ignoringOtherApps: true)
         let alert = NSAlert()
-        alert.messageText = "NowBar Applications papkasiga ko'chirilsinmi?"
-        alert.informativeText = "Hozir NowBar vaqtinchalik joydan ochilgan: bu yerdan u yangilana olmaydi va kompyuter yonganda o'zi ishga tushmaydi."
-        alert.addButton(withTitle: "Ko'chirish")
-        alert.addButton(withTitle: "Hozir emas")
+        alert.messageText = L.moveTitle
+        alert.informativeText = L.moveText
+        alert.addButton(withTitle: L.move)
+        alert.addButton(withTitle: L.notNow)
         guard alert.runModal() == .alertFirstButtonReturn else { return false }
 
         do {
             try install(Bundle.main.bundleURL, to: target)
         } catch {
             let failure = NSAlert(error: error)
-            failure.messageText = "Ko'chirib bo'lmadi"
-            failure.informativeText = "NowBar'ni Finder'da Applications papkasiga o'zingiz sudrab qo'ying.\n\n\(error.localizedDescription)"
+            failure.messageText = L.moveFailed
+            failure.informativeText = "\(L.moveFailedText)\n\n\(error.localizedDescription)"
             failure.runModal()
             return false
         }

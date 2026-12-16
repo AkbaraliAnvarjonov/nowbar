@@ -46,6 +46,7 @@ struct UpdateView: View {
     let notes: String?
     let onInstall: () -> Void
     let onLater: () -> Void
+    @ObservedObject private var language = Language.shared
 
     private var current: String {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
@@ -59,12 +60,12 @@ struct UpdateView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("NowBar \(version) tayyor").font(.system(size: 20, weight: .bold))
-                Text("Sizdagi versiya: \(current)").font(.system(size: 12.5)).foregroundStyle(.secondary)
+                Text(L.updateReady(version)).font(.system(size: 20, weight: .bold))
+                Text(L.currentVersion(current)).font(.system(size: 12.5)).foregroundStyle(.secondary)
             }
 
             ScrollView {
-                Text(notes ?? "O'zgarishlar ro'yxati GitHub'da.")
+                Text(notes ?? L.notesOnGitHub)
                     .font(.system(size: 13))
                     .lineSpacing(4)
                     .textSelection(.enabled)
@@ -75,17 +76,17 @@ struct UpdateView: View {
             .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(.white.opacity(0.08)))
 
-            Link("GitHub'da ko'rish", destination: releasePage).font(.system(size: 12.5))
+            Link(L.viewOnGitHub, destination: releasePage).font(.system(size: 12.5))
 
-            Text("Keyinroq tanlansa, yangilanish NowBar yopilganda o'rnatiladi.")
+            Text(L.laterNote)
                 .font(.system(size: 11.5)).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
 
             HStack(spacing: 10) {
                 Spacer()
-                Button("Keyinroq", action: onLater)
+                Button(L.later, action: onLater)
                     .keyboardShortcut(.cancelAction)
-                Button("Hozir o'rnatish", action: onInstall)
+                Button(L.installNow, action: onInstall)
                     .keyboardShortcut(.defaultAction)
                     .buttonStyle(.borderedProminent)
             }

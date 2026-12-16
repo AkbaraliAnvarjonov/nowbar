@@ -352,7 +352,7 @@ final class Island: ObservableObject {
     static let progressHeight: CGFloat = 12
     static let expandedBody = topGap + coverBig + rowGap + progressHeight + 8 + control + bottomGap
     // Sozlamalar: sarlavha, 10, qatorlar (orasi 6), 10, amallar.
-    static let settingsRows: CGFloat = 4
+    static let settingsRows: CGFloat = 5
     static let settingsBody = topGap + control + 10 + settingsRows * control + (settingsRows - 1) * 6
         + 10 + control + bottomGap
     static let idleTile: CGFloat = 32
@@ -586,6 +586,7 @@ struct ProgressBar: View {
 struct IslandView: View {
     @ObservedObject var player: Player
     @ObservedObject var island: Island
+    @ObservedObject private var language = Language.shared // til almashsa matnlar darhol yangilanadi
 
     private static let morph = Animation.spring(response: 0.42, dampingFraction: 0.82)
     // Matn shakl kattalashgach chiqadi, yig'ilishda esa darhol yo'qoladi: harflar shakldan tashqarida qolmaydi.
@@ -746,7 +747,7 @@ struct IslandView: View {
                     control("forward.fill", 15) { player.next() }
                 }
                 HStack {
-                    IslandIconButton(symbol: "gearshape.fill", help: "Sozlamalar") { island.page = .settings }
+                    IslandIconButton(symbol: "gearshape.fill", help: L.settings) { island.page = .settings }
                     Spacer()
                 }
             }
@@ -770,15 +771,15 @@ struct IslandView: View {
                     .background(.white.opacity(0.08),
                                 in: RoundedRectangle(cornerRadius: Island.coverRadius - 2, style: .continuous))
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Hech narsa qo'yilmagan")
+                    Text(L.nothingPlaying)
                         .font(.system(size: 12.5, weight: .semibold))
                         .foregroundStyle(.white)
-                    Text("Istalgan pleyerda musiqa qo'ying")
+                    Text(L.playSomething)
                         .font(.system(size: 11))
                         .foregroundStyle(.white.opacity(0.5))
                 }
                 Spacer()
-                IslandIconButton(symbol: "gearshape.fill", help: "Sozlamalar") { island.page = .settings }
+                IslandIconButton(symbol: "gearshape.fill", help: L.settings) { island.page = .settings }
             }
             .frame(height: Island.idleTile)
             Spacer(minLength: 0)
