@@ -3,12 +3,12 @@
     <channel>
         <title>NowBar</title>
         <item>
-            <title>1.3.0</title>
-            <pubDate>Wed, 16 Dec 2026 12:35:08 +0500</pubDate>
-            <sparkle:version>1.3.0</sparkle:version>
-            <sparkle:shortVersionString>1.3.0</sparkle:shortVersionString>
+            <title>1.4.0</title>
+            <pubDate>Wed, 16 Dec 2026 12:43:49 +0500</pubDate>
+            <sparkle:version>1.4.0</sparkle:version>
+            <sparkle:shortVersionString>1.4.0</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-            <enclosure url="https://nowbar-ten.vercel.app/releases/NowBar-1.3.0.zip" length="2526072" type="application/octet-stream" sparkle:edSignature="F0PF8hrBlMdwGOn+VXRG1Q21iQ0KvBK+V39c5ioxbfcl6yIBylgwTqZmAXp4cg1aaaCUIGauk5YO6qC01uXmCg=="/>
+            <enclosure url="https://nowbar-ten.vercel.app/releases/NowBar-1.4.0.zip" length="2534217" type="application/octet-stream" sparkle:edSignature="a1m/zF7lyG2WurcjHFPqUz4Bdq479sAY9Gm9WX1irpkseZCsG9fApjPDN/JgwkP3KcYos12uCmaVgojb4jt1Dg=="/>
         </item>
     </channel>
 </rss>
