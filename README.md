@@ -2,7 +2,7 @@
 
 <h1 align="center">NowBar</h1>
 
-<p align="center">A Dynamic Island for your Mac's notch that shows what's playing - Spotify, Apple Music, Yandex Music, YouTube in the browser and more.</p>
+<p align="center">A free, open-source Dynamic Island for the MacBook notch that shows what's playing - Spotify, Apple Music, Yandex Music, YouTube in the browser and more. A lightweight NotchNook / Boring Notch alternative focused on music.</p>
 
 <p align="center">
   <a href="https://nowbar.renth.uz"><b>Download</b></a> ·
@@ -29,6 +29,29 @@
 - Sends nothing. The only network traffic is the update check and feedback you choose to send.
 
 Requires macOS 14 or later, Apple Silicon or Intel.
+
+## Install
+
+Download the DMG from **[nowbar.renth.uz](https://nowbar.renth.uz/en/)**, or with Homebrew:
+
+```sh
+brew tap khabibkhanov/tap && brew trust --tap khabibkhanov/tap
+brew install --cask khabibkhanov/tap/nowbar
+```
+
+## How it compares
+
+There are many notch apps. NowBar does one thing - now playing - and tries to do it lightly.
+
+| | NowBar | [The Boring Notch](https://github.com/TheBoredTeam/boring.notch) | NotchNook | Alcove |
+|---|---|---|---|---|
+| Price | Free | Free | Paid | Paid |
+| Open source | Yes (MIT) | Yes | No | No |
+| Scope | Now playing only | Music, file shelf, HUDs and more | Productivity hub | Live activities, HUDs |
+
+If you want a file shelf, calendar or HUD replacements, the others are a better fit.
+If you just want to see and control your music around the notch, with no setup, NowBar is for you.
+It runs on macOS 14+ on both Apple Silicon and Intel, idles at about 0.2% CPU, and installs without Terminal.
 
 ## Build from source
 

@@ -46,6 +46,7 @@ NOTES=$(awk -v v="## $VERSION" '$0 == v {f=1; next} /^## / {f=0} f' CHANGELOG.md
 [ -n "$NOTES" ] || { echo "CHANGELOG.md da '## $VERSION' bo'limi yo'q."; exit 1; }
 gh release create "v$VERSION" -R "$REPO" --title "NowBar $VERSION" --notes "$NOTES" \
     "$DIST/updates/NowBar-$VERSION.zip" "$DIST/NowBar.dmg"
+./scripts/update-cask.sh "$VERSION" "$DIST/NowBar.dmg"
 npx -y wrangler@4 deploy
 
 echo "v$VERSION chiqarildi: $SITE_URL"
