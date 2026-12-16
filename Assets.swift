@@ -31,6 +31,13 @@ enum AssetRenderer {
                 .frame(width: 560, height: height)
             save(shot, scale: 2, to: dir.appendingPathComponent("island-\(state.name).png"))
         }
+
+        // Ijtimoiy tarmoq va GitHub ulashish rasmi (og:image, social preview): 1280x640.
+        let island = Island()
+        island.hasTrack = true
+        island.visible = true
+        island.expanded = true
+        save(SocialCard(player: player, island: island), scale: 1, to: dir.appendingPathComponent("og.png"))
     }
 
     @MainActor
@@ -44,6 +51,38 @@ enum AssetRenderer {
         }
         try? png.write(to: url)
         print("Saqlandi: \(url.lastPathComponent)")
+    }
+}
+
+/// Havola ulashilganda chiqadigan rasm: chapda nom va qisqa tavsif, o'ngda ochiq island.
+struct SocialCard: View {
+    let player: Player
+    let island: Island
+
+    var body: some View {
+        HStack(spacing: 40) {
+            VStack(alignment: .leading, spacing: 18) {
+                HStack(spacing: 18) {
+                    AppIconView().frame(width: 1024, height: 1024).scaleEffect(96 / 1024).frame(width: 96, height: 96)
+                    Text("NowBar").font(.system(size: 64, weight: .bold)).foregroundStyle(.white)
+                }
+                Text("Mac uchun Dynamic Island")
+                    .font(.system(size: 40, weight: .semibold)).foregroundStyle(.white)
+                Text("Hozir qo'yilgan musiqa notch atrofida.\nSpotify, Yandex Music, YouTube va boshqalar.")
+                    .font(.system(size: 24)).foregroundStyle(.white.opacity(0.65)).lineSpacing(6)
+                Text("Tekin · ochiq kod · nowbar.renth.uz")
+                    .font(.system(size: 22, weight: .medium)).foregroundStyle(Player.green)
+                    .padding(.top, 8)
+            }
+            .fixedSize()
+            DemoStage(player: player, island: island, animated: false)
+                .frame(width: 560, height: island.expandedSize.height + 70)
+                .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .scaleEffect(1.05)
+        }
+        .frame(width: 1280, height: 640)
+        .background(LinearGradient(colors: [Color(red: 0.12, green: 0.1, blue: 0.2), Color(red: 0.03, green: 0.03, blue: 0.06)],
+                                   startPoint: .topLeading, endPoint: .bottomTrailing))
     }
 }
 

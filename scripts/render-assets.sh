@@ -20,6 +20,6 @@ iconutil -c icns "$ICONSET" -o assets/AppIcon.icns
 mkdir -p site/img
 sips -z 256 256 "$OUT/icon-1024.png" --out site/img/icon.png >/dev/null
 sips -z 64 64 "$OUT/icon-1024.png" --out site/favicon.png >/dev/null
-cp "$OUT/island-collapsed.png" "$OUT/island-expanded.png" site/img/
+cp "$OUT/island-collapsed.png" "$OUT/island-expanded.png" "$OUT/og.png" site/img/
 rm -rf "$OUT"
 echo "Tayyor: assets/AppIcon.icns, site/img/"
