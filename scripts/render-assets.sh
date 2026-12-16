@@ -20,6 +20,7 @@ iconutil -c icns "$ICONSET" -o assets/AppIcon.icns
 mkdir -p site/img
 sips -z 256 256 "$OUT/icon-1024.png" --out site/img/icon.png >/dev/null
 sips -z 64 64 "$OUT/icon-1024.png" --out site/favicon.png >/dev/null
-cp "$OUT/island-collapsed.png" "$OUT/island-expanded.png" "$OUT/og.png" site/img/
+cp "$OUT/island-collapsed.png" "$OUT/island-expanded.png" site/img/
+sips -s format jpeg -s formatOptions 88 "$OUT/og.png" --out site/img/og.jpg >/dev/null # ijtimoiy rasm 1 MB dan kichik bo'lishi kerak
 rm -rf "$OUT"
 echo "Tayyor: assets/AppIcon.icns, site/img/"
