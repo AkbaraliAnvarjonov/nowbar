@@ -53,6 +53,10 @@ final class Player: ObservableObject {
     private static let switchGrace: TimeInterval = 1.5
     private var elapsed = 0.0
     private var elapsedAt = Date()
+    /// Surilgandan keyin pleyer tasdiqlashini kutayotgan pozitsiya.
+    private var pendingSeek: DispatchWorkItem?
+    private static let seekGrace: TimeInterval = 3
+    private static let seekTolerance = 2.0
     private let isoFormatter = ISO8601DateFormatter()
 
     var useAlbumColor: Bool {
@@ -178,12 +182,30 @@ final class Player: ObservableObject {
     /// `info` dagi joriy holatni ekranga chiqaradi. `full` - hammasini qayta o'qish (bo'shliq yoki kechiktirilgan o'tishdan keyin).
     private func commitDisplay(full: Bool, timing: Bool = false, art: Bool = false) {
         pendingDisplay = nil
-        if full || timing {
-            elapsed = info["elapsedTime"] as? Double ?? 0
-            elapsedAt = (info["timestamp"] as? String).flatMap(isoFormatter.date(from:)) ?? Date()
-        }
+        if track.title != display.title || track.bundleID != display.bundleID { cancelPendingSeek() }
+        if full || timing { updateTiming() }
         if track != display { display = track }
         if full || art { updateArtwork() }
+    }
+
+    /// Surilgandan keyin pleyer avval eski pozitsiyani yangi vaqt belgisi bilan yuboradi, to'g'risi ~0.5 soniyada keladi.
+    /// Surilgan joyga mos kelmagan xabarni o'tkazib yuboramiz, aks holda progress orqaga sakrab qaytadi.
+    private func updateTiming() {
+        let newElapsed = info["elapsedTime"] as? Double ?? 0
+        let newElapsedAt = (info["timestamp"] as? String).flatMap(isoFormatter.date(from:)) ?? Date()
+        if pendingSeek != nil {
+            let now = Date()
+            let reported = newElapsed + (track.isPlaying ? max(0, now.timeIntervalSince(newElapsedAt)) : 0)
+            guard abs(reported - position(at: now)) <= Self.seekTolerance else { return }
+            cancelPendingSeek()
+        }
+        elapsed = newElapsed
+        elapsedAt = newElapsedAt
+    }
+
+    private func cancelPendingSeek() {
+        pendingSeek?.cancel()
+        pendingSeek = nil
     }
 
     /// So'nggi ma'lum pozitsiyadan hozirgi vaqtgacha hisoblaydi, shunda progress silliq yuradi.
@@ -261,6 +283,17 @@ final class Player: ObservableObject {
         elapsed = seconds
         elapsedAt = Date()
         objectWillChange.send()
+
+        // Pleyer surishni qo'llamasa (masalan, reklama paytida), kutish tugagach uning haqiqiy pozitsiyasiga qaytamiz.
+        cancelPendingSeek()
+        let work = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            self.pendingSeek = nil
+            self.updateTiming()
+            self.objectWillChange.send()
+        }
+        pendingSeek = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.seekGrace, execute: work)
     }
 
     func openApp() {
