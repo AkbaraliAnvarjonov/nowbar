@@ -80,11 +80,7 @@ final class Player: ObservableObject {
     private static func clearOwnQuarantine() {
         let binary = framework + "/Versions/A/MediaRemoteAdapter"
         guard getxattr(binary, "com.apple.quarantine", nil, 0, 0, 0) >= 0 else { return }
-        let xattr = Process()
-        xattr.executableURL = URL(fileURLWithPath: "/usr/bin/xattr")
-        xattr.arguments = ["-dr", "com.apple.quarantine", Bundle.main.bundlePath]
-        try? xattr.run()
-        xattr.waitUntilExit()
+        Installer.clearQuarantine(Bundle.main.bundleURL)
     }
 
     func start() {
@@ -863,7 +859,7 @@ extension AppDelegate: SPUUpdaterDelegate {
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    private static let loginConfiguredKey = "loginItemConfigured"
+    static let loginConfiguredKey = "loginItemConfigured"
     private static let peekDuration: TimeInterval = 3
     /// Shuncha vaqt hech narsa qo'yilmasa island yashirinadi (qo'shiq almashish lahzasi hisobga olinmaydi).
     private static let emptyGrace: TimeInterval = 1.5
@@ -898,11 +894,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var subscriptions = Set<AnyCancellable>()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        if Installer.offerToMove() { return } // Applications'dagi nusxa ochilyapti
         _ = updater // Sparkle'ni ishga tushiradi (lazy)
 
         // Birinchi ishga tushishda o'zini login item qilib qo'yadi: built-in kabi doim fonda turadi.
-        // Keyin foydalanuvchi sozlamalardan o'chirsa, qayta yoqmaydi.
-        if !UserDefaults.standard.bool(forKey: Self.loginConfiguredKey) {
+        // Keyin foydalanuvchi sozlamalardan o'chirsa, qayta yoqmaydi. Vaqtinchalik joydan (DMG) ro'yxatga olinmaydi.
+        if !Installer.isTemporaryLocation, !UserDefaults.standard.bool(forKey: Self.loginConfiguredKey) {
             try? SMAppService.mainApp.register()
             UserDefaults.standard.set(true, forKey: Self.loginConfiguredKey)
         }
@@ -948,6 +945,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// NowBar ishlab turganda uni qayta ochish (Applications, Spotlight): sozlamalar island'da ochiladi.
     /// Menu bar belgisi yo'q, shuning uchun bu sozlamalarga ikkinchi yo'l.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        guard panel != nil else { return false } // hali "Ko'chirilsinmi?" oynasi ochiq
         showTemporarily(page: .settings, for: Self.settingsPeekDuration)
         return false
     }
