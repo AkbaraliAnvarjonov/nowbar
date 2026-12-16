@@ -900,6 +900,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private static let mouseEvents: NSEvent.EventTypeMask = [.mouseMoved, .leftMouseDragged, .rightMouseDragged]
     /// Kursor shuncha vaqt qimirlamasa kuzatuv taymeri o'chadi.
     private static let mouseIdleDelay: TimeInterval = 0.5
+    /// Island yopilish animatsiyasi ko'rinib ulgursin.
+    private static let menuBarHideDelay: TimeInterval = 0.4
 
     private let player = Player()
     private let island = Island()
@@ -909,6 +911,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                                                             userDriverDelegate: updateDriverDelegate)
     private let update = UpdateController()
     private var panel: NSPanel!
+    private var desktopMarker: NSPanel!
+    private var hiddenInFullScreen = false
     private var screenFrame = NSRect.zero
     private var hovering = false
     private var peek: DispatchWorkItem?
@@ -921,6 +925,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var localMouseMonitor: Any?
     private var lastMouse = NSPoint.zero
     private var lastMouseMove = Date.distantPast
+    /// Island to'liq ekranda menyu satri bilan birga vaqtincha ko'rsatilganmi.
+    private var shownWithMenuBar = false
+    private var menuBarHide: DispatchWorkItem?
     private var subscriptions = Set<AnyCancellable>()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -989,23 +996,58 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                         backing: .buffered, defer: false)
         panel.level = NSWindow.Level(rawValue: NSWindow.Level.mainMenu.rawValue + 3)
         island.$hideInFullScreen
-            .sink { [weak self] hide in
-                // To'liq ekran alohida Space: panel unga qo'shilish-qo'shilmasligini macOS'ning o'zi hal qiladi.
-                self?.panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle,
-                                                  hide ? .fullScreenNone : .fullScreenAuxiliary]
-            }
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in self?.updateFullScreenVisibility() }
             .store(in: &subscriptions)
+        NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main
+        ) { [weak self] _ in self?.updateFullScreenVisibility() }
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
         panel.hidesOnDeactivate = false
         panel.backgroundColor = .clear
         panel.isOpaque = false
         panel.hasShadow = false
         panel.ignoresMouseEvents = true
 
+        desktopMarker = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 1, height: 1),
+                                styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        desktopMarker.collectionBehavior = [.canJoinAllSpaces, .fullScreenNone, .stationary, .ignoresCycle]
+        desktopMarker.hidesOnDeactivate = false
+        desktopMarker.backgroundColor = .clear
+        desktopMarker.isOpaque = false
+        desktopMarker.ignoresMouseEvents = true
+        desktopMarker.orderFrontRegardless()
+
         let host = HostingView(rootView: IslandView(player: player, island: island))
         host.sizingOptions = []
         host.onMouseMove = { [weak self] in self?.wakeMouseTracking() }
         panel.contentView = host
         panel.orderFrontRegardless()
+    }
+
+    /// Island ekranida hozir to'liq ekrandagi ilova turibdimi: belgi oynasi faqat oddiy Space'larda bo'ladi.
+    private var isFullScreen: Bool { !desktopMarker.isOnActiveSpace }
+
+    /// Panel barcha Space'larda turadi (macOS uni to'liq ekranga keyin qo'shmaydi), yashirish esa shaffoflik bilan.
+    private func updateFullScreenVisibility() {
+        let hidden = island.hideInFullScreen && isFullScreen && !shownWithMenuBar
+        guard hidden != hiddenInFullScreen else { return }
+        hiddenInFullScreen = hidden
+        panel.animator().alphaValue = hidden ? 0 : 1
+        trackMouse() // yashirin panel sichqonchani ushlab qolmasin
+    }
+
+    /// Menyu satri oynasi hozir island ekranida ko'rinyaptimi. Oyna joyini o'qish uchun ruxsat kerak emas.
+    private var isMenuBarOpen: Bool {
+        let windows = CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID) as? [[String: Any]] ?? []
+        // Quartz koordinatalari asosiy ekranning yuqori chap burchagidan pastga qarab o'sadi.
+        let top = (NSScreen.screens.first?.frame.maxY ?? 0) - screenFrame.maxY
+        return windows.contains { window in
+            guard window[kCGWindowLayer as String] as? Int == Int(CGWindowLevelForKey(.mainMenuWindow)),
+                  let bounds = window[kCGWindowBounds as String] as? NSDictionary,
+                  let frame = CGRect(dictionaryRepresentation: bounds) else { return false }
+            return abs(frame.minX - screenFrame.minX) < 1 && frame.maxY > top + frame.height / 2 && frame.minY <= top
+        }
     }
 
     /// Notch bor ekranni afzal ko'radi, yo'q bo'lsa asosiy ekran.
@@ -1025,6 +1067,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let size = NSSize(width: Island.expandedWidth + 80, height: island.notch.height + Island.maxBody + 50)
         panel.setFrame(NSRect(x: screenFrame.midX - size.width / 2, y: screenFrame.maxY - size.height,
                               width: size.width, height: size.height), display: true)
+        desktopMarker.setFrameOrigin(NSPoint(x: screenFrame.midX, y: screenFrame.midY))
     }
 
     // MARK: State
@@ -1137,11 +1180,40 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                           width: size.width, height: size.height + 1)
         if island.expanded { rect = rect.insetBy(dx: -6, dy: -6) }
 
-        let inside = rect.contains(NSEvent.mouseLocation)
-        guard inside != hovering else { return }
-        hovering = inside
-        peek?.cancel()
-        setExpanded(inside)
+        let mouse = NSEvent.mouseLocation
+        followMenuBar(mouse)
+        let inside = !hiddenInFullScreen && rect.contains(mouse)
+        if inside != hovering {
+            hovering = inside
+            peek?.cancel()
+            setExpanded(inside)
+        }
+    }
+
+    /// To'liq ekranda menyu satri ochilsa, yashirilgan island ham u bilan birga chiqadi va kursor menyu satridan
+    /// (yoki ochiq island'dan) ketgach yashirinadi.
+    private func followMenuBar(_ mouse: NSPoint) {
+        guard island.hideInFullScreen else { return }
+        let overMenuBar = mouse.x >= screenFrame.minX && mouse.x <= screenFrame.maxX
+            && mouse.y <= screenFrame.maxY && mouse.y >= screenFrame.maxY - island.notch.height
+        if !shownWithMenuBar {
+            guard hiddenInFullScreen, overMenuBar,
+                  mouse.y >= screenFrame.maxY - 2 || isMenuBarOpen else { return }
+            shownWithMenuBar = true
+            updateFullScreenVisibility()
+        } else if hovering || overMenuBar {
+            menuBarHide?.cancel()
+            menuBarHide = nil
+        } else if menuBarHide == nil {
+            let work = DispatchWorkItem { [weak self] in
+                guard let self else { return }
+                self.menuBarHide = nil
+                self.shownWithMenuBar = false
+                self.updateFullScreenVisibility()
+            }
+            menuBarHide = work
+            DispatchQueue.main.asyncAfter(deadline: .now() + Self.menuBarHideDelay, execute: work)
+        }
     }
 }
 
