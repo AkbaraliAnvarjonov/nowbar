@@ -49,6 +49,16 @@ struct IslandSettings: View {
                     }
             }
 
+            Color.clear.frame(height: 6)
+
+            row("Avtomatik yangilansin") {
+                Toggle("", isOn: $island.autoUpdate)
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+                    .controlSize(.small)
+                    .tint(player.accent)
+            }
+
             Color.clear.frame(height: 10)
 
             HStack(spacing: 6) {
