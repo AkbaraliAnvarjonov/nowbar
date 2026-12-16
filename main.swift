@@ -370,7 +370,7 @@ final class Island: ObservableObject {
 
     /// Sozlamalar sahifasidagi amallar (AppDelegate ulaydi).
     var checkForUpdates: () -> Void = {}
-    /// Yangilanish fonda o'zi yuklanib o'rnatilsinmi (Sparkle automaticallyDownloadsUpdates).
+    /// Yangilanish fonda o'zi yuklansinmi (Sparkle automaticallyDownloadsUpdates). O'rnatishdan oldin baribir so'raladi.
     @Published var autoUpdate = true
     private static let hideInFullScreenKey = "hideInFullScreen"
     /// To'liq ekrandagi ilova (film, o'yin, taqdimot) ustida island ko'rinmasin.
@@ -848,12 +848,10 @@ final class UpdateDriverDelegate: NSObject, SPUStandardUserDriverDelegate {
 // MARK: - App
 
 extension AppDelegate: SPUUpdaterDelegate {
-    /// Fonda yuklangan yangilanish odatda ilova yopilganda o'rnatiladi. NowBar doim ishlab turadi,
-    /// shuning uchun blokni saqlab, island bo'sh turgan payt o'zimiz o'rnatamiz.
+    /// Fonda yuklangan yangilanish jim o'rnatilmaydi: avval o'zgarishlar ko'rsatiladi, o'rnatish vaqtini foydalanuvchi tanlaydi.
     func updater(_ updater: SPUUpdater, willInstallUpdateOnQuit item: SUAppcastItem,
                  immediateInstallationBlock immediateInstallHandler: @escaping () -> Void) -> Bool {
-        pendingInstall = immediateInstallHandler
-        scheduleInstallIfIdle()
+        update.ready(item, install: immediateInstallHandler)
         return true
     }
 }
@@ -875,9 +873,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let updateDriverDelegate = UpdateDriverDelegate()
     private lazy var updater = SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: self,
                                                             userDriverDelegate: updateDriverDelegate)
-    /// Fonda yuklangan yangilanishni darhol o'rnatish bloki. Island yashirin bo'lganda chaqiriladi.
-    private var pendingInstall: (() -> Void)?
-    private var installWork: DispatchWorkItem?
+    private let update = UpdateController()
     private var panel: NSPanel!
     private var screenFrame = NSRect.zero
     private var hovering = false
@@ -905,17 +901,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         island.checkForUpdates = { [weak self] in
+            guard let self else { return }
+            if self.update.isPending { return self.update.show(activate: true) } // allaqachon yuklangan
             NSApp.activate(ignoringOtherApps: true) // Sparkle oynasi boshqa oynalar ortida qolmasin
-            self?.updater.checkForUpdates(nil)
+            self.updater.checkForUpdates(nil)
         }
         island.autoUpdate = updater.updater.automaticallyDownloadsUpdates
         island.$autoUpdate
             .dropFirst()
             .sink { [weak self] in self?.updater.updater.automaticallyDownloadsUpdates = $0 }
-            .store(in: &subscriptions)
-        island.$visible
-            .receive(on: RunLoop.main)
-            .sink { [weak self] _ in self?.scheduleInstallIfIdle() }
             .store(in: &subscriptions)
         island.showGuide = { [weak self] in self?.welcome.show() }
         island.showFeedback = { [weak self] in self?.feedback.show() }
@@ -952,22 +946,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         player.stop()
-    }
-
-    // MARK: Auto update
-
-    /// Island yashirin (hech narsa qo'yilmagan) bo'lib 3 soniya tursa, yangilanishni o'rnatib qayta ishga tushadi.
-    /// Musiqa chalayotganda yoki island ochiq bo'lsa kutadi, shunda foydalanuvchi uzilishni sezmaydi.
-    private func scheduleInstallIfIdle() {
-        installWork?.cancel()
-        guard pendingInstall != nil, !island.visible else { return }
-        let work = DispatchWorkItem { [weak self] in
-            guard let self, !self.island.visible, let install = self.pendingInstall else { return }
-            self.pendingInstall = nil
-            install()
-        }
-        installWork = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + 3, execute: work)
     }
 
     // MARK: Panel

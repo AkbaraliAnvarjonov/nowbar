@@ -5,6 +5,7 @@
 - Lower battery use: the cursor is only checked while it moves, so NowBar no longer wakes the CPU when the mouse is still.
 - The island hides over full-screen apps (movies, games, presentations). Can be turned off in settings.
 - When opened from the disk image or Downloads, NowBar offers to move itself to Applications. From there it can update and start at login.
+- Updates no longer install silently: NowBar shows what changed and lets you install now or later.
 
 ## 1.6.0
 
