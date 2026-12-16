@@ -10,6 +10,13 @@
   <a href="LICENSE">MIT License</a>
 </p>
 
+<p align="center">
+  <a href="https://github.com/khabibkhanov/nowbar/releases/latest"><img src="https://img.shields.io/github/v/release/khabibkhanov/nowbar?label=version" alt="Latest version"></a>
+  <a href="https://github.com/khabibkhanov/nowbar/releases"><img src="https://img.shields.io/github/downloads/khabibkhanov/nowbar/total?label=downloads" alt="Downloads"></a>
+  <img src="https://img.shields.io/badge/macOS-14%2B-black?logo=apple" alt="macOS 14+">
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/khabibkhanov/nowbar" alt="MIT License"></a>
+</p>
+
 <p align="center"><img src="site/img/island-expanded.png" width="560" alt="NowBar expanded"></p>
 
 ## Features
